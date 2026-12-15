@@ -6,6 +6,7 @@ esquiva el carbón y caza el trineo. Se juega con el **mouse** o con el **dedo**
 Es la versión en **React + Vite** del juego `juego_huellas_navidad_turbo.html`, con una **API en Node/Express**
 y **PostgreSQL** para guardar los puntajes y la **tabla de campeones** (de hoy e histórica). La tabla de "Hoy" se
 reinicia cada medianoche, así que cada noche de novena tiene su propia competencia.
+Consulta la tabla directamente en `/campeones`.
 
 ## Requisitos
 

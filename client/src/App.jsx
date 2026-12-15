@@ -12,7 +12,34 @@ import { api } from './lib/api.js'
 import { storage } from './lib/storage.js'
 
 export default function App() {
-  return window.location.pathname.replace(/\/$/, '') === '/admin' ? <AdminPanel /> : <GameApp />
+  const path = window.location.pathname.replace(/\/$/, '')
+  if (path === '/admin') return <AdminPanel />
+  if (path === '/campeones') return <LeaderboardPage />
+  return <GameApp />
+}
+
+function LeaderboardPage() {
+  const [period, setPeriod] = useState('today')
+  const [refreshKey, setRefreshKey] = useState(0)
+  const leaderboard = useLeaderboard(period, refreshKey)
+
+  return (
+    <>
+      <Header />
+      <main className="leaderboard-page">
+        <a className="nav-link" href="/">← Volver al juego</a>
+        <Leaderboard
+          period={period}
+          onPeriodChange={setPeriod}
+          entries={leaderboard.entries}
+          stats={leaderboard.stats}
+          loading={leaderboard.loading}
+          error={leaderboard.error}
+          onRetry={() => setRefreshKey((key) => key + 1)}
+        />
+      </main>
+    </>
+  )
 }
 
 function GameApp() {
@@ -30,10 +57,8 @@ function GameApp() {
   const [startError, setStartError] = useState('')
   const [storageError, setStorageError] = useState('')
   const [soundOn, setSoundOn] = useState(storage.getSoundOn)
-  const [period, setPeriod] = useState('today')
   const [refreshKey, setRefreshKey] = useState(0)
-  const [highlight, setHighlight] = useState(null)
-  const leaderboard = useLeaderboard(period, refreshKey)
+  const leaderboard = useLeaderboard('today', refreshKey)
   const serverRecord = leaderboard.stats?.record?.score ?? 0
 
   useKeyboardControls(engine)
@@ -82,7 +107,6 @@ function GameApp() {
       } catch {
         setStorageError('No se pudo limpiar la partida guardada en este navegador.')
       }
-      setHighlight(saved.player.name)
       refreshLeaderboard()
       if (saved.isRecord) engine.celebrate()
     },
@@ -157,16 +181,6 @@ function GameApp() {
       </main>
 
       <div className="below">
-        <Leaderboard
-          period={period}
-          onPeriodChange={setPeriod}
-          entries={leaderboard.entries}
-          stats={leaderboard.stats}
-          loading={leaderboard.loading}
-          error={leaderboard.error}
-          highlight={highlight}
-          onRetry={refreshLeaderboard}
-        />
         <HelpSection />
       </div>
 

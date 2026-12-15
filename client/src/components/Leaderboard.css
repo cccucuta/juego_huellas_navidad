@@ -34,8 +34,16 @@
   box-shadow: none;
 }
 
+.lb-table-wrap {
+  overflow-x: auto;
+}
+.lb-table-wrap:focus-visible {
+  outline: 3px solid var(--verde);
+  outline-offset: 2px;
+}
 .lb-table {
   width: 100%;
+  min-width: 380px;
   border-collapse: collapse;
   font-size: 0.95rem;
 }

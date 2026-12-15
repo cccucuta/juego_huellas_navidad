@@ -131,6 +131,30 @@ button.magic {
 button.magic.ready {
   animation: readyPulse 0.7s infinite alternate;
 }
+.nav-link {
+  display: inline-block;
+  padding: 10px 16px;
+  border: 2px solid var(--dorado);
+  border-radius: 999px;
+  color: #fff;
+  background: #0b4937;
+  font-weight: 800;
+  text-decoration: none;
+}
+.nav-link:hover {
+  background: #176b48;
+}
+.nav-link:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.leaderboard-page {
+  width: min(800px, calc(100% - 28px));
+  margin: 20px auto 34px;
+}
+.leaderboard-page > .nav-link {
+  margin-bottom: 18px;
+}
 @keyframes readyPulse {
   to {
     transform: scale(1.09);
@@ -156,10 +180,6 @@ button.magic.ready {
 .below {
   width: min(1100px, calc(100% - 28px));
   margin: -10px auto 34px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 18px;
-  align-items: start;
 }
 .panel {
   padding: 16px 18px;
@@ -221,12 +241,6 @@ button.magic.ready {
   font-size: 11px;
   text-align: center;
   padding-top: 4px;
-}
-
-@media (max-width: 860px) {
-  .below {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 600px) {

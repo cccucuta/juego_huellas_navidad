@@ -35,6 +35,7 @@ export function Leaderboard({ period, onPeriodChange, entries, stats, loading, e
       </div>
 
       {entries.length > 0 ? (
+        <div className="lb-table-wrap" role="region" aria-label="Puntajes de campeones" tabIndex={0}>
         <table className="lb-table">
           <thead>
             <tr>
@@ -65,6 +66,7 @@ export function Leaderboard({ period, onPeriodChange, entries, stats, loading, e
             })}
           </tbody>
         </table>
+        </div>
       ) : (
         <div className="lb-empty">
           {error ? (

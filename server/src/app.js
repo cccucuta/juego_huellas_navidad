@@ -25,7 +25,7 @@ export function createApp({ pool, ensureDatabase, timezone, clientDist, saveLimi
 
   if (clientDist && existsSync(clientDist)) {
     app.use(express.static(clientDist))
-    app.get('/admin', (req, res) => res.sendFile('index.html', { root: clientDist }))
+    app.get(['/admin', '/campeones'], (req, res) => res.sendFile('index.html', { root: clientDist }))
   }
 
   app.use(errorHandler)
