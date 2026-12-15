@@ -1,0 +1,214 @@
+:root {
+  --rojo: #d3263a;
+  --verde: #176b48;
+  --dorado: #ffd45c;
+  --crema: #fff8e8;
+  --oscuro: #102e25;
+  color: var(--oscuro);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 12% 15%, #ffffffb8 0 2px, transparent 3px),
+    radial-gradient(circle at 78% 28%, #ffffffa8 0 2px, transparent 3px),
+    linear-gradient(145deg, #0d543b, #16734d 55%, #0b4937);
+  background-size: 90px 90px, 130px 130px, auto;
+  overflow-x: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Encabezado ---------- */
+.app-header {
+  text-align: center;
+  padding: 18px 16px 6px;
+  color: #fff;
+}
+.app-header h1 {
+  margin: 0 0 6px;
+  font-size: clamp(1.7rem, 4vw, 2.8rem);
+  text-shadow: 0 3px 0 #0006;
+}
+.app-header p {
+  margin: 0;
+  opacity: 0.95;
+}
+
+/* ---------- Botones ---------- */
+.toolbar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px;
+}
+button {
+  border: 0;
+  border-radius: 999px;
+  padding: 11px 18px;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 0.95rem;
+  cursor: pointer;
+  color: #38250b;
+  background: var(--dorado);
+  box-shadow: 0 4px 0 #bd8d2d;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+button:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #bd8d2d;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+button.secondary {
+  background: #fff;
+  box-shadow: 0 4px 0 #d0d0d0;
+}
+button.magic {
+  background: linear-gradient(90deg, #ff9ad5, #ffd45c);
+  box-shadow: 0 4px 0 #c0709a;
+}
+button.magic.ready {
+  animation: readyPulse 0.7s infinite alternate;
+}
+@keyframes readyPulse {
+  to {
+    transform: scale(1.09);
+    filter: brightness(1.15);
+  }
+}
+
+.status {
+  color: #fff;
+  text-align: center;
+  min-height: 24px;
+  padding: 0 16px 8px;
+  font-size: 0.95rem;
+}
+
+.game-wrap {
+  width: min(1100px, calc(100% - 28px));
+  margin: 6px auto 30px;
+  position: relative;
+}
+
+/* ---------- Paneles bajo el tablero ---------- */
+.below {
+  width: min(1100px, calc(100% - 28px));
+  margin: -10px auto 34px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.panel {
+  padding: 16px 18px;
+  border: 3px solid var(--dorado);
+  border-radius: 18px;
+  background: #fffdf4f2;
+  box-shadow: 0 12px 30px #062d2266;
+}
+.help {
+  line-height: 1.55;
+}
+.help h2 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+  color: var(--verde);
+}
+.help p {
+  margin: 0 0 8px;
+}
+.help p:last-child {
+  margin-bottom: 0;
+}
+.help strong {
+  color: var(--verde);
+}
+
+/* ---------- Cámara ---------- */
+.camera-box {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  width: 190px;
+  padding: 7px;
+  border: 2px solid var(--dorado);
+  border-radius: 15px;
+  background: #102e25;
+  box-shadow: 0 8px 25px #0005;
+}
+.camera-box[hidden] {
+  display: none;
+}
+.camera-box video,
+.camera-box canvas {
+  display: block;
+  width: 100%;
+  border-radius: 9px;
+  transform: scaleX(-1);
+}
+.camera-box canvas {
+  position: absolute;
+  inset: 7px;
+  width: calc(100% - 14px);
+  height: calc(100% - 30px);
+  pointer-events: none;
+}
+.camera-label {
+  color: #fff;
+  font-size: 11px;
+  text-align: center;
+  padding-top: 4px;
+}
+
+@media (max-width: 860px) {
+  .below {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .camera-box {
+    width: 128px;
+    right: 8px;
+    bottom: 8px;
+  }
+}

@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Huellas mágicas de Navidad — Edición Turbo</title>
+  <style>
+    :root {
+      --rojo: #d3263a;
+      --verde: #176b48;
+      --dorado: #ffd45c;
+      --crema: #fff8e8;
+      --oscuro: #102e25;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--oscuro);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% 15%, #ffffffb8 0 2px, transparent 3px),
+        radial-gradient(circle at 78% 28%, #ffffffa8 0 2px, transparent 3px),
+        linear-gradient(145deg, #0d543b, #16734d 55%, #0b4937);
+      background-size: 90px 90px, 130px 130px, auto;
+      overflow-x: hidden;
+      -webkit-user-select: none; user-select: none;
+    }
+    header { text-align: center; padding: 18px 16px 6px; color: #fff; }
+    h1 { margin: 0 0 6px; font-size: clamp(1.7rem, 4vw, 2.8rem); text-shadow: 0 3px 0 #0006; }
+    header p { margin: 0; opacity: .95; }
+
+    .toolbar { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px; }
+    button {
+      border: 0; border-radius: 999px; padding: 11px 18px; font-weight: 800; font-size: .95rem;
+      cursor: pointer; color: #38250b; background: var(--dorado); box-shadow: 0 4px 0 #bd8d2d;
+      transition: transform .12s ease, filter .12s ease;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+    button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #bd8d2d; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    button.secondary { background: #fff; box-shadow: 0 4px 0 #d0d0d0; }
+    button.magic { background: linear-gradient(90deg, #ff9ad5, #ffd45c); box-shadow: 0 4px 0 #c0709a; }
+    button.magic.ready { animation: readyPulse .7s infinite alternate; }
+    @keyframes readyPulse { to { transform: scale(1.09); filter: brightness(1.15); } }
+    #status { color: #fff; text-align: center; min-height: 24px; padding: 0 16px 8px; font-size: .95rem; }
+
+    .game-wrap { width: min(1100px, calc(100% - 28px)); margin: 6px auto 30px; position: relative; }
+
+    /* ---------- Tablero ---------- */
+    #game {
+      --sc: 1;
+      position: relative;
+      height: clamp(520px, 72vh, 700px);
+      overflow: hidden;
+      border: 5px solid #f6d77d;
+      border-radius: 26px;
+      background:
+        radial-gradient(ellipse at 50% 112%, #f4fbff 0 24%, transparent 25%),
+        radial-gradient(circle at 18% 32%, #3e6bb866, transparent 42%),
+        radial-gradient(circle at 82% 22%, #8a3fb855, transparent 38%),
+        linear-gradient(#071230, #12305f 62%, #1d4a7a);
+      box-shadow: 0 18px 45px #062d2299, inset 0 0 0 5px #ffffff30;
+      cursor: crosshair;
+      touch-action: none;
+      transition: border-color .3s, box-shadow .3s;
+    }
+    #game::before { /* estrellas */
+      content: ""; position: absolute; top: 0; left: 0; width: 2px; height: 2px; border-radius: 50%; background: #fff;
+      box-shadow: 60px 70px #fff, 180px 130px #cfe8ff, 320px 60px #fff, 470px 110px #fff7c2, 640px 70px #fff,
+        780px 140px #cfe8ff, 910px 60px #fff, 1040px 120px #fff, 120px 210px #fff, 540px 190px #cfe8ff, 860px 220px #fff;
+      animation: twinkle 2.4s infinite alternate; pointer-events: none;
+    }
+    @keyframes twinkle { from { opacity: .3; } to { opacity: 1; } }
+    #game.hot { border-color: #ff9a3c; box-shadow: 0 0 50px #ff7a1aaa, inset 0 0 40px #ff7a1a55; }
+    #game.danger { animation: danger 1s infinite; }
+    @keyframes danger { 50% { border-color: #ff4d5e; box-shadow: 0 0 40px #ff4d5eaa; } }
+    #game.shake { animation: shake .45s; }
+    @keyframes shake {
+      0%, 100% { transform: translate(0); } 20% { transform: translate(-9px, 4px); } 40% { transform: translate(8px, -5px); }
+      60% { transform: translate(-6px, -3px); } 80% { transform: translate(5px, 4px); }
+    }
+
+    .lights { position: absolute; top: 0; left: 0; right: 0; height: 26px; display: flex; justify-content: space-around; z-index: 4; pointer-events: none; }
+    .lights::before { content: ""; position: absolute; top: 3px; left: 0; right: 0; height: 2px; background: #000a; }
+    .bulb {
+      width: 11px; height: 17px; margin-top: 4px; border-radius: 50% 50% 55% 55%; background: var(--b);
+      box-shadow: 0 0 12px 4px var(--b); animation: blink 1.2s infinite alternate; animation-delay: var(--d);
+    }
+    @keyframes blink { from { opacity: .35; } to { opacity: 1; } }
+
+    #fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+    #targets { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+
+    /* ---------- HUD ---------- */
+    .hud { position: absolute; top: 32px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px; z-index: 6; pointer-events: none; flex-wrap: wrap; padding: 0 8px; }
+    .stat { min-width: 84px; padding: 5px 12px; border-radius: 14px; background: #ffffff1f; border: 1px solid #ffffff44; color: #fff; text-align: center; backdrop-filter: blur(4px); }
+    .stat small { display: block; font-size: .62rem; letter-spacing: .12em; opacity: .85; }
+    .stat b { font-size: 1.3rem; font-variant-numeric: tabular-nums; display: inline-block; }
+    .stat b.bump { animation: bump .25s; }
+    @keyframes bump { 50% { transform: scale(1.35); color: var(--dorado); } }
+    #timeStat.danger b { color: #ff6b6b; animation: throb .5s infinite alternate; }
+    @keyframes throb { to { transform: scale(1.25); } }
+
+    .meter { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(74%, 440px); height: 22px; z-index: 6; border-radius: 99px; background: #ffffff25; border: 2px solid #ffffff66; overflow: hidden; pointer-events: none; }
+    #meterFill { height: 100%; width: 0; background: linear-gradient(90deg, #6ec6ff, #ff9ad5, #ffd45c); transition: width .25s; }
+    #meterText { position: absolute; inset: 0; display: grid; place-items: center; font-size: .75rem; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000a; }
+    .meter.full { animation: meterFull .5s infinite alternate; }
+    @keyframes meterFull { to { box-shadow: 0 0 22px 6px #ffd45c; } }
+
+    /* ---------- Objetivos (huellas) ---------- */
+    .target {
+      position: absolute; width: 82px; height: 112px; display: grid; place-items: center; pointer-events: none;
+      transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(var(--sc, 1));
+      filter: drop-shadow(0 4px 3px #0007);
+      animation: appear .25s ease-out;
+    }
+    @keyframes appear { from { transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(0); } }
+    .target .print {
+      --c1: #ee3b4e; --c2: #a31528;
+      width: 57px; height: 86px; position: relative; display: block; border-radius: 48% 48% 42% 42%;
+      background: linear-gradient(145deg, var(--c1), var(--c2)); border: 3px solid #fff;
+      animation: ttl var(--ttl, 2s) linear forwards;
+    }
+    .target .print::before {
+      content: ""; position: absolute; width: 19px; height: 19px; border-radius: 50%; background: var(--c1);
+      top: -17px; left: 1px; box-shadow: 20px -8px 0 -1px var(--c1), 39px 0 0 -2px var(--c1);
+    }
+    @keyframes ttl { 0% { opacity: 1; transform: scale(1); } 65% { opacity: 1; } 100% { opacity: .3; transform: scale(.55); } }
+    .target .sparkle { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -30%); font-size: 22px; color: #fff; }
+    .t-green .print { --c1: #2fc489; --c2: #11784f; }
+    .t-gold .print { --c1: #ffe27a; --c2: #e39a10; border-color: #fff7c2; }
+    .t-gold { filter: drop-shadow(0 0 16px #ffd45c) drop-shadow(0 4px 3px #0007); }
+    .t-gold .sparkle { animation: spin 1.2s linear infinite; }
+    @keyframes spin { to { transform: translate(-50%, -30%) rotate(360deg); } }
+    .t-coal .print { --c1: #44444d; --c2: #15151a; border-color: #ff5a3c; }
+    .t-coal { filter: drop-shadow(0 0 14px #ff3d2a) drop-shadow(0 4px 3px #0007); }
+    .t-coal .sparkle { color: #ff7b5c; font-weight: 900; }
+    .target.popped { animation: pop .35s ease forwards; }
+    @keyframes pop { to { opacity: 0; transform: translate(-50%, -50%) rotate(20deg) scale(1.9); } }
+    .target.gone { animation: gone .3s ease forwards; }
+    @keyframes gone { to { opacity: 0; transform: translate(-50%, -50%) scale(0); } }
+
+    .santa { position: absolute; font-size: 54px; line-height: 1; z-index: 2; transform: translate(-50%, -50%); filter: drop-shadow(0 0 14px #ffd45c); pointer-events: none; white-space: nowrap; }
+    .santa.popped { animation: santaPop .4s ease forwards; }
+    @keyframes santaPop { to { opacity: 0; transform: translate(-50%, -50%) scale(2) rotate(15deg); } }
+
+    .float { position: absolute; z-index: 7; pointer-events: none; font-weight: 900; text-shadow: 0 2px 0 #0008; transform: translate(-50%, -50%); animation: floatUp .9s ease-out forwards; white-space: nowrap; }
+    @keyframes floatUp { to { opacity: 0; transform: translate(-50%, -150%) scale(1.25); } }
+
+    #toast {
+      position: absolute; left: 50%; bottom: 48px; z-index: 8; width: max-content; max-width: 86%;
+      display: flex; gap: 10px; align-items: center; padding: 9px 16px; border: 3px solid var(--dorado); border-radius: 16px;
+      background: #fffdf4; box-shadow: 0 10px 28px #0006; opacity: 0; pointer-events: none;
+      transform: translate(-50%, 14px); transition: opacity .2s, transform .2s;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+    #toast .e { font-size: 1.9rem; }
+    #toast b { color: var(--rojo); }
+    #toast div { font-size: .92rem; line-height: 1.25; }
+
+    #big {
+      position: absolute; left: 50%; top: 45%; z-index: 9; transform: translate(-50%, -50%); white-space: nowrap;
+      font-size: clamp(2.4rem, 9vw, 5.5rem); font-weight: 900; color: var(--dorado); opacity: 0; pointer-events: none;
+      text-shadow: 0 4px 0 #b92332, 0 0 30px #ff9a3c;
+    }
+    #big.go { animation: bigpop 1s ease-out forwards; }
+    @keyframes bigpop {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(.3); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.18); }
+      70% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.35); }
+    }
+    .flash { position: absolute; inset: 0; background: #fff; z-index: 9; pointer-events: none; animation: flash .6s ease-out forwards; }
+    @keyframes flash { from { opacity: .75; } to { opacity: 0; } }
+
+    /* ---------- Cursor / mano ---------- */
+    #pointer {
+      position: absolute; z-index: 12; width: 34px; height: 34px; border: 3px solid #fff; border-radius: 50%;
+      background: #ffbd2788; box-shadow: 0 0 0 3px #d3263a, 0 0 18px 4px #ffd45c; transform: translate(-50%, -50%);
+      pointer-events: none; display: none; transition: scale .1s;
+    }
+    #pointer.pinching { background: #32b978aa; scale: 1.5; box-shadow: 0 0 0 3px #1f9d68, 0 0 24px 8px #7cffb2; }
+
+    /* ---------- Pantallas ---------- */
+    #overlay { position: absolute; inset: 0; z-index: 10; display: none; place-items: center; background: #050f2ab8; backdrop-filter: blur(3px); padding: 14px; }
+    #overlay.show { display: grid; }
+    .card { width: min(94%, 560px); max-height: 100%; overflow: auto; padding: 22px 24px; border: 4px solid var(--dorado); border-radius: 24px; background: #fffdf4; text-align: center; box-shadow: 0 16px 50px #000a; animation: appear .3s ease-out; }
+    .card h2 { margin: 0 0 8px; color: var(--rojo); font-size: 1.7rem; }
+    .card p { margin: 6px 0; }
+    .rules { list-style: none; padding: 0; margin: 12px 0; text-align: left; display: grid; gap: 6px; font-size: .95rem; }
+    .rules li { display: flex; gap: 10px; align-items: center; background: #f4ecd2; padding: 6px 10px; border-radius: 12px; }
+    .rules .i { font-size: 1.4rem; width: 32px; text-align: center; }
+    .big-score { font-size: 3rem; font-weight: 900; color: var(--verde); line-height: 1; margin: 6px 0; }
+    .newrec { display: inline-block; background: var(--rojo); color: #fff; padding: 3px 12px; border-radius: 99px; font-weight: 800; animation: readyPulse .6s infinite alternate; }
+    .card button { margin-top: 10px; font-size: 1.1rem; padding: 13px 30px; }
+    .small { font-size: .82rem; color: #4a6b5e; }
+
+    .camera-box { position: fixed; right: 16px; bottom: 16px; z-index: 20; width: 190px; padding: 7px; border: 2px solid var(--dorado); border-radius: 15px; background: #102e25; box-shadow: 0 8px 25px #0005; }
+    .camera-box video, .camera-box canvas { display: block; width: 100%; border-radius: 9px; transform: scaleX(-1); }
+    .camera-box canvas { position: absolute; inset: 7px; width: calc(100% - 14px); height: calc(100% - 30px); pointer-events: none; }
+    .camera-label { color: #fff; font-size: 11px; text-align: center; padding-top: 4px; }
+    .help { width: min(900px, calc(100% - 32px)); margin: -10px auto 34px; padding: 15px 18px; border-radius: 16px; background: #ffffffed; line-height: 1.55; }
+    .help strong { color: var(--verde); }
+    @media (max-width: 600px) {
+      #game { --sc: .8; height: 600px; }
+      .camera-box { width: 128px; right: 8px; bottom: 8px; }
+      .stat { min-width: 60px; padding: 4px 8px; } .stat b { font-size: 1.05rem; }
+      .card { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎄 Huellas mágicas de Navidad: Edición Turbo 🎄</h1>
+    <p>¡Atrapa las huellas de Papá Noel antes de que se acabe el tiempo!</p>
+  </header>
+
+  <div class="toolbar">
+    <button id="startCamera">📷 Activar cámara</button>
+    <button class="magic" id="powerBtn" disabled>✨ Lluvia mágica (Espacio)</button>
+    <button class="secondary" id="soundBtn">🔊 Sonido: sí</button>
+    <button class="secondary" id="resetGame">↺ Reiniciar</button>
+  </div>
+  <div id="status" role="status" aria-live="polite">Juega con el mouse, con el dedo en pantalla táctil o activa la cámara.</div>
+
+  <main class="game-wrap">
+    <section id="game" aria-label="Tablero del juego de huellas navideñas">
+      <div class="lights" id="lights"></div>
+      <div id="targets"></div>
+      <canvas id="fx"></canvas>
+
+      <div class="hud">
+        <div class="stat"><small>PUNTOS</small><b id="score">0</b></div>
+        <div class="stat"><small>COMBO</small><b id="combo">0 · x1</b></div>
+        <div class="stat" id="timeStat"><small>TIEMPO</small><b id="time">60</b></div>
+        <div class="stat"><small>NIVEL</small><b id="level">1</b></div>
+        <div class="stat"><small>RÉCORD</small><b id="best">0</b></div>
+      </div>
+
+      <div class="meter" id="meter"><div id="meterFill"></div><span id="meterText">Magia 0%</span></div>
+      <div id="toast"></div>
+      <div id="big"></div>
+      <div id="pointer"></div>
+
+      <div id="overlay" class="show">
+        <div class="card" id="card"></div>
+      </div>
+    </section>
+  </main>
+
+  <section class="help">
+    <strong>Cómo jugar:</strong>
+    toca, haz clic o <strong>pasa el dedo índice</strong> (con la cámara) sobre las huellas para atraparlas antes de que se desvanezcan.
+    Con la cámara, <strong>pellizcar</strong> (unir pulgar e índice) atrapa en un radio más grande.
+    Cuando la barra de <strong>Magia</strong> esté llena, abre la <strong>palma</strong> (o pulsa Espacio) para lanzar la lluvia mágica.
+    Con el <strong>puño cerrado</strong> empiezas o repites la partida desde las pantallas de inicio y final.
+  </section>
+
+  <aside class="camera-box" aria-label="Vista previa de la cámara">
+    <video id="webcam" autoplay playsinline muted></video>
+    <canvas id="handCanvas"></canvas>
+    <div class="camera-label">Vista de la cámara y puntos de la mano</div>
+  </aside>
+
+  <script type="module">
+    /* =========================================================
+       HUELLAS MÁGICAS DE NAVIDAD — EDICIÓN TURBO
+       ========================================================= */
+    const $ = id => document.getElementById(id);
+    const game = $("game"), targetsEl = $("targets"), fx = $("fx"), fctx = fx.getContext("2d");
+    const pointer = $("pointer"), statusText = $("status"), toast = $("toast"), bigEl = $("big");
+    const overlay = $("overlay"), card = $("card");
+    const video = $("webcam"), handCanvas = $("handCanvas"), hctx = handCanvas.getContext("2d");
+    const powerBtn = $("powerBtn");
+
+    const christmasMessages = [
+      ["🎄", "La magia de compartir", "Que esta Navidad esté llena de abrazos, unión y momentos inolvidables."],
+      ["⭐", "Una luz para ti", "Que la esperanza ilumine tu hogar y cada uno de tus nuevos sueños."],
+      ["🎁", "Un regalo especial", "El mejor regalo es compartir tiempo y cariño con quienes más queremos."],
+      ["🔔", "Alegría navideña", "Que nunca falten motivos para sonreír, agradecer y celebrar."],
+      ["❤️", "Deseos de amor", "Que la paz y el amor acompañen a tu familia hoy y siempre."],
+      ["☃️", "Un año de oportunidades", "Que el nuevo año llegue con salud, prosperidad y nuevos comienzos."],
+      ["🕯️", "Tiempo de agradecer", "Agradece lo vivido y recibe con ilusión todo lo bueno que viene."],
+      ["🦌", "Espíritu de Navidad", "Que la generosidad y la alegría estén presentes en cada día."]
+    ];
+
+    /* ---------- Estado ---------- */
+    const GAME_TIME = 60;
+    const S = {
+      mode: "menu",          // menu | countdown | playing | over
+      runId: 0, clock: 0, last: 0, overAt: 0,
+      score: 0, combo: 0, maxCombo: 0, hits: 0, level: 1, time: GAME_TIME, magic: 0,
+      best: 0, nextSpawn: 0, nextSanta: 0, msgIdx: 0, targets: [], lastTimeShown: -1, lastMsg: null
+    };
+    try { S.best = parseInt(localStorage.getItem("huellasBest") || "0", 10) || 0; } catch (e) {}
+
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const mult = () => 1 + Math.min(4, Math.floor(S.combo / 5));
+    const W = () => game.clientWidth, H = () => game.clientHeight;
+
+    /* ---------- Luces de Navidad ---------- */
+    (function makeLights() {
+      const colors = ["#ff4d5e", "#ffd45c", "#3ddc97", "#6ec6ff", "#ff9ad5"];
+      const box = $("lights");
+      for (let i = 0; i < 22; i++) {
+        const b = document.createElement("span");
+        b.className = "bulb";
+        b.style.setProperty("--b", colors[i % colors.length]);
+        b.style.setProperty("--d", (i * 0.17).toFixed(2) + "s");
+        box.appendChild(b);
+      }
+    })();
+
+    /* ---------- Sonido (WebAudio, sin archivos) ---------- */
+    let audioCtx = null, soundOn = true;
+    function ensureAudio() {
+      if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    }
+    function tone(freq, dur = .12, type = "sine", vol = .14, delay = 0, slide = 0) {
+      if (!soundOn || !audioCtx) return;
+      const t = audioCtx.currentTime + delay;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(.001, t + dur);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur + .03);
+    }
+    const PENTA = [523.25, 587.33, 659.25, 783.99, 880];
+    const sfx = {
+      pop(combo) { const f = PENTA[combo % 5] * (1 + Math.min(2, Math.floor(combo / 5)) * .5); tone(f, .16, "triangle", .16); tone(f * 2, .08, "sine", .05, .02); },
+      gold() { [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => tone(f, .16, "triangle", .15, i * .07)); },
+      coal() { tone(130, .4, "sawtooth", .2, 0, -80); tone(70, .45, "square", .12, .02, -30); },
+      level() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, .2, "triangle", .15, i * .09)); },
+      magic() { tone(280, .7, "sine", .2, 0, 1700); [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, .2, "triangle", .1, .25 + i * .08)); },
+      tick() { tone(880, .09, "square", .07); },
+      go() { tone(1318, .4, "triangle", .16); tone(1976, .4, "sine", .08, .02); },
+      miss() { tone(240, .15, "triangle", .07, 0, -90); },
+      santa() { [659, 784, 988, 1318, 988, 1318].forEach((f, i) => tone(f, .12, "triangle", .14, i * .07)); },
+      over() { [784, 659, 523, 392].forEach((f, i) => tone(f, .28, "triangle", .15, i * .16)); }
+    };
+    $("soundBtn").addEventListener("click", () => {
+      soundOn = !soundOn;
+      $("soundBtn").textContent = "🔊 Sonido: " + (soundOn ? "sí" : "no");
+      ensureAudio();
+    });
+
+    /* ---------- Partículas (canvas) ---------- */
+    const parts = [];
+    const flakes = [];
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    function resizeFx() {
+      fx.width = Math.round(W() * dpr); fx.height = Math.round(H() * dpr);
+      fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    new ResizeObserver(resizeFx).observe(game);
+    resizeFx();
+    for (let i = 0; i < 70; i++) flakes.push({ x: Math.random(), y: Math.random(), r: rand(1.2, 3.4), s: rand(18, 48), d: Math.random() * 6 });
+
+    const CONF = ["#ff4d5e", "#ffd45c", "#3ddc97", "#6ec6ff", "#ffffff", "#ff9ad5"];
+    function burst(x, y, n, opts = {}) {
+      const { speed = 300, grav = 520, life = .9, colors = CONF, kind = "conf", emoji = null } = opts;
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, v = rand(.25, 1) * speed;
+        parts.push({
+          x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - speed * .35, grav, life: life * rand(.6, 1.2), max: life * 1.2,
+          rot: Math.random() * 6, vr: rand(-9, 9), size: kind === "emoji" ? rand(20, 34) : rand(6, 12),
+          color: colors[(Math.random() * colors.length) | 0], kind, ch: emoji ? emoji[(Math.random() * emoji.length) | 0] : ""
+        });
+      }
+      if (parts.length > 650) parts.splice(0, parts.length - 650);
+    }
+    function sparkle(x, y) {
+      parts.push({ x: x + rand(-6, 6), y: y + rand(-6, 6), vx: rand(-30, 30), vy: rand(-30, 30), grav: 40, life: .5, max: .5, rot: 0, vr: 0, size: rand(2, 5), color: "#ffe9a0", kind: "spark", ch: "" });
+    }
+    function stepFx(dt, now) {
+      fctx.clearRect(0, 0, W(), H());
+      // nieve ambiente
+      fctx.fillStyle = "rgba(255,255,255,.8)";
+      for (const f of flakes) {
+        f.y += (f.s * dt) / H(); f.x += (Math.sin(now / 900 + f.d) * 12 * dt) / W();
+        if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+        fctx.beginPath(); fctx.arc(f.x * W(), f.y * H(), f.r, 0, 6.3); fctx.fill();
+      }
+      // partículas
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i];
+        p.life -= dt;
+        if (p.life <= 0) { parts.splice(i, 1); continue; }
+        p.vy += p.grav * dt; p.vx *= 1 - .6 * dt;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+        fctx.save();
+        fctx.globalAlpha = clamp(p.life / p.max * 1.4, 0, 1);
+        fctx.translate(p.x, p.y); fctx.rotate(p.rot);
+        if (p.kind === "emoji") {
+          fctx.font = p.size + "px serif"; fctx.textAlign = "center"; fctx.textBaseline = "middle"; fctx.fillText(p.ch, 0, 0);
+        } else if (p.kind === "spark") {
+          fctx.fillStyle = p.color; fctx.shadowColor = "#ffd45c"; fctx.shadowBlur = 8;
+          fctx.beginPath(); fctx.arc(0, 0, p.size, 0, 6.3); fctx.fill();
+        } else {
+          fctx.fillStyle = p.color; fctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        }
+        fctx.restore();
+      }
+    }
+
+    /* ---------- Utilidades de interfaz ---------- */
+    function floatText(x, y, text, color = "#fff", size = 26) {
+      const el = document.createElement("div");
+      el.className = "float"; el.textContent = text;
+      el.style.cssText = `left:${x}px;top:${y}px;color:${color};font-size:${size}px`;
+      game.appendChild(el);
+      setTimeout(() => el.remove(), 900);
+    }
+    function showBig(text) {
+      bigEl.textContent = text;
+      bigEl.classList.remove("go"); void bigEl.offsetWidth; bigEl.classList.add("go");
+    }
+    let toastTimer;
+    function showToast(item) {
+      toast.innerHTML = `<span class="e">${item[0]}</span><div><b>${item[1]}</b><br>${item[2]}</div>`;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+    function flash() {
+      const f = document.createElement("div"); f.className = "flash"; game.appendChild(f);
+      setTimeout(() => f.remove(), 650);
+    }
+    function shake() {
+      game.classList.remove("shake"); void game.offsetWidth; game.classList.add("shake");
+    }
+    function bump(id) { const el = $(id); el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
+
+    function updateHud() {
+      $("score").textContent = S.score;
+      $("combo").textContent = S.combo + " · x" + mult();
+      $("level").textContent = S.level;
+      $("best").textContent = Math.max(S.best, S.score);
+      $("meterFill").style.width = S.magic + "%";
+      $("meterText").textContent = S.magic >= 100 ? "¡MAGIA LISTA! Palma abierta o Espacio" : "Magia " + Math.floor(S.magic) + "%";
+      $("meter").classList.toggle("full", S.magic >= 100);
+      const ready = S.mode === "playing" && S.magic >= 100;
+      powerBtn.disabled = !ready;
+      powerBtn.classList.toggle("ready", ready);
+      game.classList.toggle("hot", S.mode === "playing" && mult() >= 3);
+    }
+    function updateTime() {
+      const t = Math.ceil(Math.max(0, S.time));
+      if (t === S.lastTimeShown) return;
+      S.lastTimeShown = t;
+      $("time").textContent = t;
+      const danger = S.mode === "playing" && t <= 10;
+      $("timeStat").classList.toggle("danger", danger);
+      game.classList.toggle("danger", danger);
+      if (danger && t > 0) sfx.tick();
+    }
+
+    /* ---------- Objetivos ---------- */
+    const levelCfg = {
+      interval: () => Math.max(340, 900 - S.level * 65),
+      life: () => Math.max(1100, 2900 - S.level * 170),
+      maxAlive: () => Math.min(10, 3 + S.level)
+    };
+    function pickType() {
+      const coalCount = S.targets.filter(t => t.type === "coal").length;
+      const r = Math.random();
+      const coalP = coalCount >= 2 ? 0 : Math.min(.24, .06 + S.level * .02);
+      if (r < coalP) return "coal";
+      if (r < coalP + .09) return "gold";
+      return Math.random() < .5 ? "red" : "green";
+    }
+    function spawnTarget(type) {
+      const w = W(), h = H();
+      let x, y, tries = 0;
+      do {
+        x = rand(9, 91); y = rand(26, 76); tries++;
+      } while (tries < 25 && S.targets.some(t => Math.hypot((t.x - x) * w / 100, (t.y - y) * h / 100) < 95));
+      const el = document.createElement("div");
+      const cls = { red: "", green: "t-green", gold: "t-gold", coal: "t-coal" }[type];
+      const ttl = levelCfg.life() * (type === "gold" ? .8 : 1);
+      el.className = "target " + cls;
+      el.style.left = x + "%"; el.style.top = y + "%";
+      el.style.setProperty("--rot", rand(-28, 28).toFixed(0) + "deg");
+      el.innerHTML = `<span class="print" style="--ttl:${ttl}ms"></span><span class="sparkle">${type === "gold" ? "⭐" : type === "coal" ? "✖" : "✦"}</span>`;
+      targetsEl.appendChild(el);
+      S.targets.push({ el, x, y, type, born: S.clock, ttl, dead: false });
+    }
+    function spawnSanta() {
+      const el = document.createElement("div");
+      el.className = "santa"; el.textContent = "🦌🛷🎅";
+      targetsEl.appendChild(el);
+      const dir = Math.random() < .5 ? 1 : -1;
+      S.targets.push({ el, x: dir > 0 ? -8 : 108, y: rand(28, 40), baseY: 0, type: "santa", vx: dir * rand(15, 19), born: S.clock, ttl: Infinity, dead: false });
+      showBig("¡Papá Noel!");
+      sfx.santa();
+    }
+    function targetPx(t) { return { x: t.x / 100 * W(), y: t.y / 100 * H() }; }
+    function findTarget(px, py, radius) {
+      let best = null, bd = 1e9;
+      for (const t of S.targets) {
+        if (t.dead) continue;
+        const p = targetPx(t);
+        const d = Math.hypot(p.x - px, p.y - py);
+        const r = t.type === "santa" ? radius + 38 : radius;
+        if (d < r && d < bd) { best = t; bd = d; }
+      }
+      return best;
+    }
+    function removeTarget(t, cls = "popped") {
+      t.dead = true;
+      S.targets = S.targets.filter(o => o !== t);
+      t.el.classList.add(cls);
+      setTimeout(() => t.el.remove(), 400);
+    }
+
+    function hit(t) {
+      if (!t || t.dead || S.mode !== "playing") return;
+      const p = targetPx(t);
+      removeTarget(t);
+
+      if (t.type === "coal") {
+        S.combo = 0;
+        S.time = Math.max(0, S.time - 3);
+        S.score = Math.max(0, S.score - 25);
+        sfx.coal(); shake();
+        burst(p.x, p.y, 26, { colors: ["#44444d", "#ff5a3c", "#ffb04d", "#222"], speed: 280 });
+        floatText(p.x, p.y, "−3 s  −25", "#ff6b6b", 28);
+        updateHud(); bump("score");
+        return;
+      }
+
+      if (t.type === "santa") {
+        S.combo += 3; S.maxCombo = Math.max(S.maxCombo, S.combo);
+        const pts = 100 * mult(); S.score += pts; S.time += 5; S.magic = Math.min(100, S.magic + 25);
+        sfx.gold(); flash(); showBig("¡+5 segundos!");
+        burst(p.x, p.y, 70, { speed: 460, life: 1.3, kind: "emoji", emoji: ["🎁", "⭐", "🔔", "❄️"] });
+        burst(p.x, p.y, 50, { speed: 420 });
+        floatText(p.x, p.y, "+" + pts, "#ffd45c", 38);
+        updateHud(); bump("score");
+        return;
+      }
+
+      const before = mult();
+      S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
+      const gold = t.type === "gold";
+      const pts = (gold ? 50 : 10) * mult();
+      S.score += pts; S.hits++;
+      S.magic = Math.min(100, S.magic + (gold ? 20 : 7));
+      if (gold) { S.time += 3; sfx.gold(); } else sfx.pop(S.combo);
+      burst(p.x, p.y, gold ? 44 : 20, { colors: gold ? ["#ffd45c", "#fff3b0", "#ffb020"] : CONF, speed: gold ? 380 : 300 });
+      floatText(p.x, p.y, "+" + pts + (gold ? "  +3s" : ""), gold ? "#ffd45c" : "#fff", gold ? 32 : 26);
+      S.msgIdx = (S.msgIdx + 1) % christmasMessages.length;
+      S.lastMsg = christmasMessages[S.msgIdx];
+      showToast(S.lastMsg);
+      if (mult() > before) { showBig("¡COMBO x" + mult() + "!"); sfx.level(); }
+
+      const lv = Math.min(12, 1 + Math.floor(S.hits / 8));
+      if (lv > S.level) {
+        S.level = lv; S.time += 2;
+        showBig("¡NIVEL " + lv + "!"); sfx.level();
+        burst(W() / 2, H() / 2, 40, { speed: 420 });
+        bump("level");
+      }
+      updateHud(); bump("score");
+    }
+
+    function expire(t) {
+      removeTarget(t, "gone");
+      if (t.type === "coal") return; // esquivado: sin castigo
+      if (S.combo > 0) { sfx.miss(); const p = targetPx(t); floatText(p.x, p.y, "¡Se escapó!", "#ffb4b4", 18); }
+      S.combo = 0;
+      updateHud();
+    }
+
+    function castMagic() {
+      if (S.mode !== "playing" || S.magic < 100) return;
+      S.magic = 0;
+      sfx.magic(); flash(); showBig("¡LLUVIA MÁGICA!");
+      for (const t of [...S.targets]) {
+        if (t.type === "coal") { const p = targetPx(t); burst(p.x, p.y, 14, { colors: ["#fff", "#cfe8ff"] }); removeTarget(t, "gone"); }
+        else hit(t);
+      }
+      S.time += 2;
+      burst(W() / 2, -10, 90, { speed: 120, grav: 380, life: 2.4, kind: "emoji", emoji: ["🎁", "⭐", "🎄", "🔔", "❄️", "🍬"] });
+      for (let i = 0; i < 4; i++) setTimeout(() => burst(rand(W() * .15, W() * .85), rand(H() * .2, H() * .5), 40, { speed: 380 }), i * 160);
+      statusText.textContent = "✨ ¡Lluvia mágica lanzada!";
+      updateHud();
+    }
+
+    /* ---------- Flujo de partida ---------- */
+    function clearTargets() {
+      S.targets.forEach(t => { t.dead = true; t.el.classList.add("gone"); const el = t.el; setTimeout(() => el.remove(), 350); });
+      S.targets = [];
+    }
+    function startGame() {
+      ensureAudio();
+      S.runId++;
+      const run = S.runId;
+      clearTargets();
+      Object.assign(S, { mode: "countdown", clock: 0, score: 0, combo: 0, maxCombo: 0, hits: 0, level: 1, time: GAME_TIME, magic: 0, nextSpawn: 600, nextSanta: 13000, msgIdx: -1, lastTimeShown: -1, lastMsg: null });
+      overlay.classList.remove("show");
+      toast.classList.remove("show");
+      game.classList.remove("danger", "hot");
+      $("timeStat").classList.remove("danger");
+      updateHud(); updateTime();
+      statusText.textContent = "¡Prepárate!";
+      let n = 3;
+      (function step() {
+        if (run !== S.runId) return;
+        if (n > 0) { showBig(String(n)); sfx.tick(); n--; setTimeout(step, 750); }
+        else { showBig("¡YA!"); sfx.go(); S.mode = "playing"; statusText.textContent = "¡Atrapa las huellas! Evita el carbón ✖"; updateHud(); }
+      })();
+    }
+    function endGame() {
+      S.mode = "over"; S.overAt = performance.now(); S.runId++;
+      S.time = 0; updateTime();
+      game.classList.remove("danger", "hot"); $("timeStat").classList.remove("danger");
+      clearTargets();
+      sfx.over();
+      const record = S.score > S.best;
+      if (record) { S.best = S.score; try { localStorage.setItem("huellasBest", String(S.best)); } catch (e) {} }
+      for (let i = 0; i < 6; i++) setTimeout(() => burst(rand(W() * .15, W() * .85), rand(H() * .2, H() * .55), 50, { speed: 420 }), i * 180);
+      const rank = S.score < 200 ? ["🦌", "¡Buen comienzo! Los renos te esperan para otra ronda."]
+        : S.score < 600 ? ["🧝", "¡Ayudante de elfo nivel experto!"]
+        : S.score < 1200 ? ["🎅", "¡Eres el mejor ayudante de Papá Noel!"]
+        : ["👑", "¡LEYENDA NAVIDEÑA! Papá Noel te quiere en su equipo."];
+      const msg = S.lastMsg || christmasMessages[0];
+      card.innerHTML = `
+        <div style="font-size:2.6rem">${rank[0]}</div>
+        <h2>¡Se acabó el tiempo!</h2>
+        <div class="big-score">${S.score}</div>
+        ${record && S.score > 0 ? '<div class="newrec">🏆 ¡Nuevo récord!</div>' : `<p class="small">Récord: ${S.best}</p>`}
+        <p><b>${rank[1]}</b></p>
+        <p class="small">Mejor combo: ${S.maxCombo} · Huellas atrapadas: ${S.hits} · Nivel ${S.level}</p>
+        <p style="margin-top:12px">${msg[0]} <b>${msg[1]}</b><br>${msg[2]}</p>
+        <button id="overlayBtn">🎄 Jugar otra vez</button>
+        <p class="small">Con la cámara: pellizca sobre el botón o cierra el puño.</p>`;
+      overlay.classList.add("show");
+      $("overlayBtn").addEventListener("click", startGame);
+      statusText.textContent = "Fin de la partida: " + S.score + " puntos.";
+      updateHud();
+    }
+    function showMenu() {
+      card.innerHTML = `
+        <div style="font-size:2.4rem">🎅👣🎄</div>
+        <h2>¡Atrapa las huellas de Papá Noel!</h2>
+        <p>Tienes <b>60 segundos</b>. Las huellas se desvanecen: ¡sé rápido y encadena combos!</p>
+        <ul class="rules">
+          <li><span class="i">🔴🟢</span> Huellas normales: <b>+10</b> y un mensaje navideño</li>
+          <li><span class="i">⭐</span> Huella dorada: <b>+50 y +3 segundos</b></li>
+          <li><span class="i">✖</span> Huella de carbón: <b>¡evítala!</b> −3 s y rompe el combo</li>
+          <li><span class="i">🛷</span> Trineo de Papá Noel: <b>+100 y +5 segundos</b></li>
+          <li><span class="i">✨</span> Llena la Magia y lanza la <b>lluvia mágica</b></li>
+        </ul>
+        <button id="overlayBtn">▶ ¡Jugar!</button>
+        <p class="small">Con la cámara: pellizca sobre el botón o cierra el puño para empezar.</p>`;
+      overlay.classList.add("show");
+      $("overlayBtn").addEventListener("click", startGame);
+    }
+    $("resetGame").addEventListener("click", startGame);
+    powerBtn.addEventListener("click", castMagic);
+    window.addEventListener("keydown", e => {
+      if (e.code === "Space") { e.preventDefault(); castMagic(); }
+      else if (e.code === "Enter" && (S.mode === "menu" || S.mode === "over")) startGame();
+    });
+
+    /* ---------- Mouse / táctil ---------- */
+    const cursor = { x: 0, y: 0, visible: false, pinch: false };
+    function toLocal(e) {
+      const r = game.getBoundingClientRect();
+      return { x: e.clientX - r.left - game.clientLeft, y: e.clientY - r.top - game.clientTop };
+    }
+    game.addEventListener("pointerdown", e => {
+      ensureAudio();
+      if (e.target.closest("#overlay")) return;
+      const p = toLocal(e);
+      if (S.mode === "playing") {
+        const t = findTarget(p.x, p.y, 62);
+        if (t) hit(t); else burst(p.x, p.y, 5, { colors: ["#ffffff"], speed: 90, life: .35, kind: "spark" });
+      }
+    });
+    game.addEventListener("pointermove", e => {
+      if (hand.visible) return;
+      if (e.pointerType === "touch") return;
+      const p = toLocal(e); cursor.x = p.x; cursor.y = p.y; cursor.visible = true;
+    });
+    game.addEventListener("pointerleave", () => { if (!hand.visible) cursor.visible = false; });
+
+    /* ---------- Cámara y manos (MediaPipe, carga bajo demanda) ---------- */
+    const hand = { visible: false, x: 0, y: 0, pinching: false, palmWas: false, fistWas: false, lastGesture: 0 };
+    let handLandmarker = null, cameraStream = null, lastVideoTime = -1, mp = null;
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+    function extended(lm, tip, pip) { return dist(lm[0], lm[tip]) > dist(lm[0], lm[pip]) * 1.08; }
+
+    function processHand(lm) {
+      const tip = lm[8];
+      const nx = clamp((tip.x - .08) / .84, 0, 1), ny = clamp((tip.y - .08) / .84, 0, 1);
+      const tx = (1 - nx) * W(), ty = ny * H();
+      if (!hand.visible) { hand.x = tx; hand.y = ty; } else { hand.x += (tx - hand.x) * .55; hand.y += (ty - hand.y) * .55; }
+      hand.visible = true;
+      cursor.x = hand.x; cursor.y = hand.y; cursor.visible = true;
+
+      const size = dist(lm[0], lm[9]) || .1;
+      const ratio = dist(lm[4], lm[8]) / size;
+      const pinching = hand.pinching ? ratio < .42 : ratio < .3;
+      const pinchStart = pinching && !hand.pinching;
+      hand.pinching = pinching; cursor.pinch = pinching;
+
+      const idx = extended(lm, 8, 6), mid = extended(lm, 12, 10), ring = extended(lm, 16, 14), pink = extended(lm, 20, 18);
+      const openPalm = idx && mid && ring && pink && !pinching;
+      const fist = !idx && !mid && !ring && !pink;
+      const now = performance.now();
+
+      if (S.mode === "playing") {
+        // Pasar el dedo por una huella la atrapa; pellizcar amplía el alcance.
+        const t = findTarget(hand.x, hand.y, pinching ? 80 : 46);
+        if (t) hit(t);
+        if (openPalm && !hand.palmWas && now - hand.lastGesture > 800) { castMagic(); hand.lastGesture = now; }
+      } else if (S.mode === "menu" || S.mode === "over") {
+        const btn = $("overlayBtn");
+        if (pinchStart && btn) {
+          const b = btn.getBoundingClientRect(), g = game.getBoundingClientRect();
+          const cx = g.left + game.clientLeft + hand.x, cy = g.top + game.clientTop + hand.y;
+          if (cx > b.left - 20 && cx < b.right + 20 && cy > b.top - 20 && cy < b.bottom + 20) startGame();
+        }
+        if (fist && !hand.fistWas && now - hand.lastGesture > 900 && now - S.overAt > 1500) { hand.lastGesture = now; startGame(); }
+      }
+      hand.palmWas = openPalm; hand.fistWas = fist;
+    }
+    function lostHand() {
+      if (!hand.visible) return;
+      hand.visible = false; hand.pinching = false; hand.palmWas = false; hand.fistWas = false;
+      cursor.visible = false; cursor.pinch = false;
+    }
+    function drawHand(results) {
+      const w = video.videoWidth, h = video.videoHeight;
+      if (!w || !h) return;
+      if (handCanvas.width !== w || handCanvas.height !== h) { handCanvas.width = w; handCanvas.height = h; }
+      hctx.clearRect(0, 0, w, h);
+      if (results.landmarks && results.landmarks.length && mp) {
+        const du = new mp.DrawingUtils(hctx);
+        for (const lm of results.landmarks) {
+          du.drawConnectors(lm, mp.HandLandmarker.HAND_CONNECTIONS, { color: "#7CFFB2", lineWidth: 3 });
+          du.drawLandmarks(lm, { color: "#FFD45C", lineWidth: 1, radius: 3 });
+        }
+      }
+    }
+    function runHand() {
+      if (!handLandmarker || video.readyState < 2 || video.currentTime === lastVideoTime) return;
+      lastVideoTime = video.currentTime;
+      let res;
+      try { res = handLandmarker.detectForVideo(video, performance.now()); } catch (e) { return; }
+      drawHand(res);
+      if (res.landmarks && res.landmarks.length) processHand(res.landmarks[0]); else lostHand();
+    }
+
+    async function activateCamera() {
+      const button = $("startCamera");
+      button.disabled = true;
+      statusText.textContent = "Solicitando permiso para usar la cámara…";
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error("Este navegador no permite acceder a la cámara. Abre el archivo desde localhost o HTTPS y usa un navegador actualizado.");
+        }
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false
+        });
+        video.srcObject = cameraStream;
+        await video.play();
+
+        statusText.textContent = "Cargando reconocimiento de manos…";
+        mp = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14");
+        const vision = await mp.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+        const make = delegate => mp.HandLandmarker.createFromOptions(vision, {
+          baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task", delegate },
+          runningMode: "VIDEO", numHands: 1
+        });
+        try { handLandmarker = await make("GPU"); } catch (e) { handLandmarker = await make("CPU"); }
+        statusText.textContent = "Cámara activa. Pasa el índice sobre las huellas; palma abierta = lluvia mágica.";
+      } catch (error) {
+        console.error(error);
+        if (cameraStream) cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null; video.srcObject = null; handLandmarker = null;
+        button.disabled = false;
+        if (error.name === "NotAllowedError" || error.name === "PermissionDeniedError") {
+          statusText.textContent = "No se concedió el permiso de cámara. Autoriza el acceso desde el candado del navegador y vuelve a intentarlo. Puedes jugar con el mouse.";
+        } else if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
+          statusText.textContent = "No se encontró una cámara conectada. Puedes jugar con el mouse.";
+        } else {
+          statusText.textContent = "No fue posible activar la cámara: " + (error.message || "error desconocido") + " Puedes jugar con el mouse.";
+        }
+      }
+    }
+    $("startCamera").addEventListener("click", activateCamera);
+
+    /* ---------- Bucle principal ---------- */
+    let lastCursor = { x: 0, y: 0 };
+    function frame(now) {
+      const dt = Math.min(.05, (now - (S.last || now)) / 1000);
+      S.last = now;
+      runHand();
+
+      if (S.mode === "playing") {
+        S.clock += dt * 1000;
+        S.time -= dt;
+        if (S.time <= 0) { endGame(); }
+        else {
+          const alive = S.targets.filter(t => t.type !== "santa").length;
+          if (S.clock >= S.nextSpawn && alive < levelCfg.maxAlive()) {
+            spawnTarget(pickType());
+            S.nextSpawn = S.clock + levelCfg.interval() * rand(.7, 1.2);
+          }
+          if (S.clock >= S.nextSanta && !S.targets.some(t => t.type === "santa")) {
+            spawnSanta(); S.nextSanta = S.clock + rand(16000, 24000);
+          }
+          for (const t of [...S.targets]) {
+            if (t.type === "santa") {
+              t.x += t.vx * dt;
+              t.baseY = t.baseY || t.y;
+              t.y = t.baseY + Math.sin(S.clock / 350) * 3;
+              t.el.style.left = t.x + "%"; t.el.style.top = t.y + "%";
+              t.el.style.transform = `translate(-50%,-50%) scaleX(${t.vx > 0 ? -1 : 1})`;
+              if (t.x < -12 || t.x > 112) removeTarget(t, "gone");
+            } else if (S.clock - t.born >= t.ttl) expire(t);
+          }
+          updateTime();
+        }
+      }
+
+      // cursor / mano
+      if (cursor.visible) {
+        pointer.style.display = "block";
+        pointer.style.left = cursor.x + "px"; pointer.style.top = cursor.y + "px";
+        pointer.classList.toggle("pinching", cursor.pinch);
+        if (Math.hypot(cursor.x - lastCursor.x, cursor.y - lastCursor.y) > 5) { sparkle(cursor.x, cursor.y); lastCursor = { x: cursor.x, y: cursor.y }; }
+      } else pointer.style.display = "none";
+
+      stepFx(dt, now);
+      requestAnimationFrame(frame);
+    }
+
+    $("best").textContent = S.best;
+    showMenu();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

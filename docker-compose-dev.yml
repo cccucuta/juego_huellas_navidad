@@ -1,0 +1,42 @@
+# Base de datos PostgreSQL para el juego (y, opcionalmente, la app completa).
+#
+#   Solo la base de datos (desarrollo):   npm run db:up
+#   App completa sin instalar Node:       docker compose up --build
+#
+# Los valores se pueden cambiar en un archivo .env (ver .env.example).
+services:
+  db:
+    container_name: huellas_db
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-huellas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-huellas}
+      POSTGRES_DB: ${POSTGRES_DB:-huellas_navidad}
+    ports:
+      # Solo accesible desde este equipo (no desde la red local).
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Desde PostgreSQL 18 el volumen se monta en /var/lib/postgresql (no en .../data).
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-huellas}:${POSTGRES_PASSWORD:-huellas}@db:5432/${POSTGRES_DB:-huellas_navidad}
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/Bogota}
+      PORT: 3001
+    ports:
+      - "${APP_PORT:-8088}:3001"
+
+volumes:
+  pgdata:

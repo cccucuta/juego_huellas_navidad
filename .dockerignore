@@ -1,0 +1,7 @@
+**/node_modules
+**/dist
+.env
+.env.*
+.git
+*.log
+juego_huellas_navidad_turbo.html
