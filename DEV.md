@@ -20,7 +20,7 @@
 - La API y PostgreSQL son obligatorios para reservar y guardar partidas. Los mensajes pueden usar los valores predeterminados si falla la API.
 - Antes de jugar se reserva atómicamente el nombre normalizado, sin distinguir mayúsculas. Los jugadores existentes ya consumieron su oportunidad; `/admin` puede habilitar una adicional sin borrar el historial y revoca cualquier intento pendiente.
 - La credencial aleatoria y el progreso del intento se guardan en localStorage del mismo navegador. Tras cerrar o recargar se puede recuperar; el tiempo continúa transcurriendo y, si se agotó, se guarda el resultado conservado. El navegador debe permitir almacenamiento local.
-- El panel `/admin` usa autenticación HTTP Basic con `ADMIN_USER` y `ADMIN_PASSWORD` configurados en el servidor y limita intentos fallidos. Debe publicarse exclusivamente mediante HTTPS; proteger también el acceso directo al servidor detrás del proxy.
+- El panel `/admin` inicia sesión con `ADMIN_USER` y `ADMIN_PASSWORD` mediante HTTP Basic y utiliza una cookie HttpOnly de una hora. Las peticiones que modifican datos requieren el token CSRF de la sesión en `X-CSRF-Token`. Las sesiones se guardan en memoria del servidor y se pierden al reiniciarlo; se limitan los intentos fallidos. Debe publicarse exclusivamente mediante HTTPS; proteger también el acceso directo al servidor detrás del proxy.
 
 ## Servidor y API
 
@@ -31,7 +31,8 @@
   - `GET /api/leaderboard?period=today|all&limit=10`
   - `POST /api/attempts`: reserva de nombre idempotente mediante token UUID v4.
   - `POST /api/games`: finaliza el intento con ese token; los reintentos de guardado son idempotentes.
-  - `GET /api/admin/players` y `POST /api/admin/players/:id/replay`: requieren credenciales de administrador.
+  - `POST /api/admin/session` y `DELETE /api/admin/session`: inician y cierran la sesión administrativa.
+  - `GET /api/admin/players` y `POST /api/admin/players/:id/replay`: requieren sesión o credenciales de administrador.
 - Las partidas guardan jugador, puntaje, combo, huellas, nivel, duración y modo de entrada. Los nombres de jugador no distinguen mayúsculas; el límite es de 24 caracteres.
 - Utilizar consultas SQL parametrizadas. Mantener validación del lado del servidor y transacciones para operaciones relacionadas con guardar una partida.
 - El periodo `today` se calcula con `APP_TIMEZONE`; conservar esta zona horaria en consultas y estadísticas.

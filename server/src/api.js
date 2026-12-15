@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
-import { createHash, timingSafeEqual } from 'node:crypto'
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { allowReplay, getLeaderboard, getStats, listMessages, listPlayers, saveGame, startAttempt } from './repository.js'
 import { parseAttempt, parseAttemptToken, parseGamePayload, parseLimit, parsePeriod } from './validation.js'
 
@@ -14,6 +14,24 @@ import { parseAttempt, parseAttemptToken, parseGamePayload, parseLimit, parsePer
  */
 export function createApiRouter({ pool, ensureDatabase, timezone, saveLimitPerMinute, adminUser, adminPassword }) {
   const router = Router()
+  const adminSessions = new Map()
+  const sessionDuration = 60 * 60_000
+  const cookieName = 'huellas_admin_session'
+
+  function sessionCookieOptions(req) {
+    return {
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: !['localhost', '127.0.0.1', '::1'].includes(req.hostname),
+      path: '/api/admin',
+    }
+  }
+
+  function sessionToken(req) {
+    const cookie = (req.get('cookie') || '').split(';').map((part) => part.trim())
+      .find((part) => part.startsWith(`${cookieName}=`))
+    return cookie?.slice(cookieName.length + 1)
+  }
 
   // Garantiza que PostgreSQL responde y que las migraciones están aplicadas.
   // Si falla, el manejador de errores responde 503 (o 500 si es otro problema).
@@ -38,7 +56,7 @@ export function createApiRouter({ pool, ensureDatabase, timezone, saveLimitPerMi
     message: { error: 'Demasiados intentos. Espera 15 minutos.' },
   })
 
-  function requireAdmin(req, res, next) {
+  function requireBasicAdmin(req, res, next) {
     if (!adminUser || !adminPassword) {
       return res.status(503).json({ error: 'El acceso administrativo no está configurado.' })
     }
@@ -53,6 +71,27 @@ export function createApiRouter({ pool, ensureDatabase, timezone, saveLimitPerMi
     const validPassword = timingSafeEqual(digest(password), digest(adminPassword))
     if (!validUser || !validPassword) return res.status(401).json({ error: 'Credenciales incorrectas.' })
     next()
+  }
+
+  function requireAdmin(req, res, next) {
+    if (!adminUser || !adminPassword) {
+      return res.status(503).json({ error: 'El acceso administrativo no está configurado.' })
+    }
+    const token = sessionToken(req)
+    const session = adminSessions.get(token)
+    if (session && session.expiresAt > Date.now()) {
+      if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+        const csrfToken = req.get('x-csrf-token') || ''
+        if (!/^[a-f0-9]{64}$/.test(csrfToken) ||
+          !timingSafeEqual(Buffer.from(csrfToken, 'hex'), Buffer.from(session.csrfToken, 'hex'))) {
+          return res.status(403).json({ error: 'La protección de la sesión no es válida. Recarga la página.' })
+        }
+      }
+      req.adminSession = { token, ...session }
+      return next()
+    }
+    if (token) adminSessions.delete(token)
+    return requireBasicAdmin(req, res, next)
   }
 
   router.get('/health', async (req, res) => {
@@ -89,9 +128,32 @@ export function createApiRouter({ pool, ensureDatabase, timezone, saveLimitPerMi
     res.status(201).json(await saveGame(pool, game, token, timezone))
   })
 
+  router.post('/admin/session', adminLimiter, requireBasicAdmin, requireDatabase, async (req, res) => {
+    const players = await listPlayers(pool)
+    const now = Date.now()
+    for (const [token, session] of adminSessions) {
+      if (session.expiresAt <= now) adminSessions.delete(token)
+    }
+    const token = randomBytes(32).toString('hex')
+    const expiresAt = now + sessionDuration
+    const csrfToken = randomBytes(32).toString('hex')
+    adminSessions.set(token, { expiresAt, csrfToken })
+    res.cookie(cookieName, token, { ...sessionCookieOptions(req), maxAge: sessionDuration })
+    res.set('Cache-Control', 'no-store').json({ players, expiresAt, csrfToken })
+  })
+  router.delete('/admin/session', adminLimiter, requireAdmin, (req, res) => {
+    if (req.adminSession) adminSessions.delete(req.adminSession.token)
+    res.clearCookie(cookieName, sessionCookieOptions(req)).status(204).end()
+  })
   router.use('/admin', adminLimiter, requireAdmin, requireDatabase)
   router.get('/admin/players', async (req, res) => {
-    res.set('Cache-Control', 'no-store').json({ players: await listPlayers(pool) })
+    res.set('Cache-Control', 'no-store').json({
+      players: await listPlayers(pool),
+      ...(req.adminSession && {
+        expiresAt: req.adminSession.expiresAt,
+        csrfToken: req.adminSession.csrfToken,
+      }),
+    })
   })
   router.post('/admin/players/:id/replay', async (req, res) => {
     const id = Number(req.params.id)

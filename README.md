@@ -40,7 +40,10 @@ Para habilitar otra oportunidad, configura `ADMIN_USER` y `ADMIN_PASSWORD` en el
 Elige **Autorizar otra oportunidad** junto al jugador. Se conserva el historial y se cancela cualquier intento
 anterior pendiente. Tras jugar la nueva oportunidad, se necesita otra autorización para volver a jugar.
 
-El panel utiliza autenticación HTTP Basic: publica el dominio **solo por HTTPS**, usa una contraseña larga y
+El panel inicia sesión mediante HTTP Basic y mantiene una cookie HttpOnly durante una hora, incluso al recargar.
+La sesión termina al cerrar sesión, al vencer la hora o al reiniciar el servidor. El panel y la API deben
+compartir origen. Las acciones administrativas están protegidas con un token CSRF propio de la sesión.
+Publica el dominio **solo por HTTPS**, usa una contraseña larga y
 única y bloquea el acceso público directo al puerto HTTP del servidor detrás del proxy. El acceso se deshabilita
 si faltan las credenciales; los intentos fallidos están limitados. El nombre no verifica la identidad de una
 persona, que podría usar otro nombre.
@@ -111,6 +114,8 @@ Abre **<http://localhost:8088>** (juego + API + PostgreSQL). Para detenerlo: `do
 | GET    | `/api/leaderboard?period=today&limit=10`   | Mejor partida de cada jugador (`period`: `today` o `all`) y estadísticas |
 | POST   | `/api/attempts`                            | Reserva el nombre con un `token` UUID v4 generado por el navegador |
 | POST   | `/api/games`                               | Guarda una partida usando el mismo `token` y devuelve el puesto |
+| POST   | `/api/admin/session`                       | Inicia una sesión de una hora con credenciales HTTP Basic |
+| DELETE | `/api/admin/session`                       | Cierra la sesión administrativa |
 | GET    | `/api/admin/players`                       | Lista jugadores; requiere autenticación administrativa |
 | POST   | `/api/admin/players/:id/replay`            | Autoriza otra oportunidad; requiere autenticación administrativa |
 

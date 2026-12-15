@@ -60,8 +60,12 @@ export const api = {
 
   saveGame: (game) => request('/games', { method: 'POST', body: JSON.stringify(game) }),
   startAttempt: (attempt) => request('/attempts', { method: 'POST', body: JSON.stringify(attempt) }),
-  getAdminPlayers: (authorization) => request('/admin/players', { headers: { Authorization: authorization } }),
-  allowReplay: (id, authorization) => request(`/admin/players/${id}/replay`, {
-    method: 'POST', headers: { Authorization: authorization },
+  loginAdmin: (authorization) => request('/admin/session', { method: 'POST', headers: { Authorization: authorization } }),
+  logoutAdmin: (csrfToken) => request('/admin/session', {
+    method: 'DELETE', headers: { 'X-CSRF-Token': csrfToken },
+  }),
+  getAdminPlayers: (options) => request('/admin/players', options),
+  allowReplay: (id, csrfToken) => request(`/admin/players/${id}/replay`, {
+    method: 'POST', headers: { 'X-CSRF-Token': csrfToken },
   }),
 }
