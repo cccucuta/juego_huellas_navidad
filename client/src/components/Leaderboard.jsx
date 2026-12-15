@@ -80,7 +80,7 @@ export function Leaderboard({ period, onPeriodChange, entries, stats, loading, e
             <p>
               Todavía no hay puntajes {period === 'today' ? 'hoy' : 'guardados'}.
               <br />
-              ¡Termina una partida y guarda tu nombre para estrenar la tabla!
+              ¡Termina una partida para estrenar la tabla!
             </p>
           )}
         </div>

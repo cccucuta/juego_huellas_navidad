@@ -5,6 +5,21 @@ export const MAX_LEVEL = 12
 export const INPUT_MODES = ['mouse', 'touch', 'camera']
 export const PERIODS = ['today', 'all']
 
+export function parseAttempt(body) {
+  const playerName = normalizePlayerName(body?.playerName)
+  if ([...playerName].length < 1 || [...playerName].length > NAME_MAX_LENGTH) {
+    throw new HttpError(400, `El nombre debe tener entre 1 y ${NAME_MAX_LENGTH} caracteres`)
+  }
+  return { playerName, token: parseAttemptToken(body?.token) }
+}
+
+export function parseAttemptToken(token) {
+  if (typeof token !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)) {
+    throw new HttpError(400, 'La credencial de la partida no es válida')
+  }
+  return token.toLowerCase()
+}
+
 /** Quita caracteres de control, colapsa espacios y recorta. */
 export function normalizePlayerName(value) {
   if (typeof value !== 'string') return ''

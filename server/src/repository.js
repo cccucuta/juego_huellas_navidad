@@ -1,4 +1,8 @@
 import { withTransaction } from './db.js'
+import { createHash } from 'node:crypto'
+import { HttpError } from './http-error.js'
+
+const hashToken = (token) => createHash('sha256').update(token).digest('hex')
 
 // Inicio del día actual en la zona horaria del parámetro indicado (p. ej. '$2'), como timestamptz.
 // (La novena se juega de noche: en Colombia las 8 p. m. ya son "mañana" en UTC.)
@@ -109,19 +113,66 @@ export async function getStats(db, timezone) {
   }
 }
 
-/**
- * Guarda una partida. El jugador se crea o se reutiliza por nombre (sin distinguir
- * mayúsculas). Todo corre en una transacción, así que el puesto calculado usa el mismo
- * "ahora" con el que se registró la partida.
- */
-export async function saveGame(pool, game, timezone) {
+export async function startAttempt(pool, { playerName, token }) {
+  return withTransaction(pool, async (client) => {
+    const tokenHash = hashToken(token)
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [tokenHash])
+    const { rows: [existing] } = await client.query(
+      `SELECT p.name, a.revoked FROM game_attempts a JOIN players p ON p.id = a.player_id
+       WHERE a.token_hash = $1`, [tokenHash],
+    )
+    if (existing) {
+      if (existing.revoked || existing.name.toLowerCase() !== playerName.toLowerCase()) {
+        throw new HttpError(409, 'Esta oportunidad ya no está disponible.')
+      }
+      return { playerName: existing.name }
+    }
+
+    const { rows: [created] } = await client.query(
+      `INSERT INTO players (name) VALUES ($1) ON CONFLICT ((lower(name))) DO NOTHING RETURNING id, name`,
+      [playerName],
+    )
+    let player = created
+    if (!player) {
+      const { rows: [allowed] } = await client.query(
+        `UPDATE players SET replay_allowed = false WHERE lower(name) = lower($1) AND replay_allowed
+         RETURNING id, name`, [playerName],
+      )
+      if (!allowed) throw new HttpError(409, 'Este nombre ya participó. Solicita otra oportunidad al administrador.')
+      player = allowed
+    }
+    await client.query('INSERT INTO game_attempts (player_id, token_hash) VALUES ($1, $2)', [player.id, tokenHash])
+    return { playerName: player.name }
+  })
+}
+
+export async function allowReplay(pool, playerId) {
+  return withTransaction(pool, async (client) => {
+    const { rowCount } = await client.query('UPDATE players SET replay_allowed = true WHERE id = $1', [playerId])
+    if (!rowCount) throw new HttpError(404, 'No se encontró el jugador.')
+    await client.query('UPDATE game_attempts SET revoked = true WHERE player_id = $1 AND game_id IS NULL', [playerId])
+  })
+}
+
+export async function listPlayers(db) {
+  const { rows } = await db.query(
+    `SELECT id, name, replay_allowed AS "replayAllowed" FROM players ORDER BY lower(name), id`,
+  )
+  return rows
+}
+
+export async function saveGame(pool, game, token, timezone) {
   return withTransaction(pool, async (client) => {
     const { rows: [player] } = await client.query(
-      `INSERT INTO players (name) VALUES ($1)
-       ON CONFLICT ((lower(name))) DO UPDATE SET name = EXCLUDED.name
-       RETURNING id, name`,
-      [game.playerName],
+      `SELECT p.id, p.name, a.id AS attempt_id, a.game_id, a.result, a.revoked
+       FROM game_attempts a JOIN players p ON p.id = a.player_id
+       WHERE a.token_hash = $1 FOR UPDATE OF a`,
+      [hashToken(token)],
     )
+    if (!player || player.revoked || player.name.toLowerCase() !== game.playerName.toLowerCase()) {
+      throw new HttpError(403, 'La oportunidad de juego no es válida o fue cancelada.')
+    }
+    if (player.game_id) return player.result
 
     const { rows: [previous] } = await client.query(
       `SELECT (SELECT MAX(score) FROM games WHERE player_id = $1) AS personal_best,
@@ -135,15 +186,18 @@ export async function saveGame(pool, game, timezone) {
        RETURNING id, score, max_combo, hits, level, duration_ms, input_mode, played_at`,
       [player.id, game.score, game.maxCombo, game.hits, game.level, game.durationMs, game.inputMode],
     )
-
     const { rows: [ranks] } = await client.query(PLAYER_RANKS_SQL, [player.id, timezone])
 
-    return {
+    const result = {
       game: toGame(saved),
       player: { id: player.id, name: player.name },
       isPersonalBest: previous.personal_best === null || saved.score > previous.personal_best,
       isRecord: saved.score > 0 && (previous.record === null || saved.score > previous.record),
       rank: { today: ranks.rank_today, allTime: ranks.rank_all_time },
     }
+    await client.query('UPDATE game_attempts SET game_id = $1, result = $2 WHERE id = $3', [
+      saved.id, JSON.stringify(result), player.attempt_id,
+    ])
+    return result
   })
 }

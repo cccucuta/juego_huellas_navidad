@@ -16,15 +16,16 @@ export const DB_UNAVAILABLE_MESSAGE =
  * @param {string} [options.clientDist]  Carpeta del cliente compilado para servirlo en producción.
  * @param {number} [options.saveLimitPerMinute]  Partidas que una IP puede guardar por minuto.
  */
-export function createApp({ pool, ensureDatabase, timezone, clientDist, saveLimitPerMinute = 30 }) {
+export function createApp({ pool, ensureDatabase, timezone, clientDist, saveLimitPerMinute = 30, adminUser, adminPassword }) {
   const app = express()
   app.disable('x-powered-by')
   app.use(express.json({ limit: '10kb' }))
 
-  app.use('/api', createApiRouter({ pool, ensureDatabase, timezone, saveLimitPerMinute }))
+  app.use('/api', createApiRouter({ pool, ensureDatabase, timezone, saveLimitPerMinute, adminUser, adminPassword }))
 
   if (clientDist && existsSync(clientDist)) {
     app.use(express.static(clientDist))
+    app.get('/admin', (req, res) => res.sendFile('index.html', { root: clientDist }))
   }
 
   app.use(errorHandler)

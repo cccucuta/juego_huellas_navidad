@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 const TEXT_FIELDS = 'input, textarea, select, [contenteditable="true"]'
 
-/** Espacio = lluvia mágica · Enter = jugar (en las pantallas de inicio y final). */
+/** Espacio = lluvia mágica. */
 export function useKeyboardControls(engine) {
   useEffect(() => {
     function onKeyDown(event) {
@@ -12,13 +12,6 @@ export function useKeyboardControls(engine) {
       if (event.code === 'Space') {
         event.preventDefault()
         engine.castMagic()
-      } else if (event.code === 'Enter' || event.code === 'NumpadEnter') {
-        if (event.repeat || target?.closest('.overlay')) return // ahí Enter activa el botón enfocado
-        const { mode } = engine.getSnapshot()
-        if (mode === 'menu' || mode === 'over') {
-          event.preventDefault()
-          engine.start()
-        }
       }
     }
     window.addEventListener('keydown', onKeyDown)

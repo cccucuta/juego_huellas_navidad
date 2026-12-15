@@ -29,7 +29,7 @@ export const DEFAULT_MESSAGES = [
 
 /** Título que se gana según el puntaje final. */
 export function rankFor(score) {
-  if (score < 200) return { emoji: '🦌', text: '¡Buen comienzo! Los renos te esperan para otra ronda.' }
+  if (score < 200) return { emoji: '🦌', text: '¡Buen comienzo! Los renos celebran tu participación.' }
   if (score < 600) return { emoji: '🧝', text: '¡Ayudante de elfo nivel experto!' }
   if (score < 1200) return { emoji: '🎅', text: '¡Eres el mejor ayudante de Papá Noel!' }
   return { emoji: '👑', text: '¡LEYENDA NAVIDEÑA! Papá Noel te quiere en su equipo.' }

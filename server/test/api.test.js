@@ -4,11 +4,14 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
 import pg from 'pg'
+import { randomUUID } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
 import request from 'supertest'
 import { createApp } from '../src/app.js'
 import { config } from '../src/config.js'
 import { createPool } from '../src/db.js'
-import { runMigrations } from '../src/migrate.js'
+import { MIGRATIONS_DIR, runMigrations } from '../src/migrate.js'
 
 const TEST_DB = process.env.TEST_DATABASE_NAME || 'huellas_navidad_test'
 const TIMEZONE = 'America/Bogota'
@@ -34,9 +37,12 @@ async function prepareTestDatabase() {
 before(async () => {
   try {
     pool = createPool(await prepareTestDatabase())
-    await pool.query('DROP TABLE IF EXISTS games, players, christmas_messages, schema_migrations CASCADE')
+    await pool.query('DROP TABLE IF EXISTS game_attempts, games, players, christmas_messages, schema_migrations CASCADE')
     await runMigrations(pool)
-    app = createApp({ pool, ensureDatabase: async () => {}, timezone: TIMEZONE, saveLimitPerMinute: 1_000 })
+    app = createApp({
+      pool, ensureDatabase: async () => {}, timezone: TIMEZONE, saveLimitPerMinute: 1_000,
+      adminUser: 'admin', adminPassword: 'test-password',
+    })
   } catch (err) {
     skipReason = `PostgreSQL no disponible (${err.code || err.message}). Ejecuta "npm run db:up".`
     await pool?.end().catch(() => {})
@@ -48,13 +54,38 @@ after(async () => {
   await pool?.end()
 })
 
-const save = (body) => request(app).post('/api/games').send(body)
+const auth = (req) => req.auth('admin', 'test-password')
+const reserve = (playerName, token = randomUUID()) =>
+  request(app).post('/api/attempts').send({ playerName, token }).then((response) => ({ response, token }))
+const save = async (body) => {
+  const { response, token } = await reserve(body.playerName)
+  assert.equal(response.status, 201)
+  return request(app).post('/api/games').send({ ...body, token })
+}
 const game = (playerName, score, extra = {}) => ({ playerName, score, maxCombo: 3, hits: 10, level: 2, durationMs: 60_000, ...extra })
 
 describe('API con PostgreSQL', () => {
   test('las migraciones son idempotentes', async (t) => {
     if (skipReason) return t.skip(skipReason)
     assert.deepEqual(await runMigrations(pool), [])
+  })
+
+  test('la migración de resultado actualiza tablas anteriores y conserva sus filas', async (t) => {
+    if (skipReason) return t.skip(skipReason)
+    const client = await pool.connect()
+    try {
+      await client.query('BEGIN')
+      await client.query('CREATE TEMP TABLE game_attempts (id integer PRIMARY KEY) ON COMMIT DROP')
+      await client.query('INSERT INTO game_attempts (id) VALUES (1)')
+      const sql = await readFile(path.join(MIGRATIONS_DIR, '004_resultado_intento.sql'), 'utf8')
+      await client.query(sql)
+      await client.query(sql)
+      const { rows } = await client.query('SELECT id, result FROM game_attempts')
+      assert.deepEqual(rows, [{ id: 1, result: null }])
+    } finally {
+      await client.query('ROLLBACK')
+      client.release()
+    }
   })
 
   test('GET /api/health informa que la base de datos está arriba', async (t) => {
@@ -74,7 +105,8 @@ describe('API con PostgreSQL', () => {
 
   test('POST /api/games guarda la primera partida como récord', async (t) => {
     if (skipReason) return t.skip(skipReason)
-    const res = await save(game('  Ana  ', 300, { inputMode: 'camera' })).expect(201)
+    const res = await save(game('  Ana  ', 300, { inputMode: 'camera' }))
+    assert.equal(res.status, 201)
     assert.equal(res.body.player.name, 'Ana')
     assert.equal(res.body.game.score, 300)
     assert.equal(res.body.game.inputMode, 'camera')
@@ -83,12 +115,15 @@ describe('API con PostgreSQL', () => {
     assert.deepEqual(res.body.rank, { today: 1, allTime: 1 })
   })
 
-  test('el nombre no distingue mayúsculas y conserva la última escritura', async (t) => {
+  test('el nombre no distingue mayúsculas y requiere autorización para otra partida', async (t) => {
     if (skipReason) return t.skip(skipReason)
-    const first = await save(game('pedro', 100)).expect(201)
-    const second = await save(game('PEDRO', 50)).expect(201)
+    const first = await save(game('pedro', 100))
+    const duplicate = await reserve('PEDRO')
+    assert.equal(duplicate.response.status, 409)
+    await auth(request(app).post(`/api/admin/players/${first.body.player.id}/replay`)).expect(204)
+    const second = await save(game('PEDRO', 50))
     assert.equal(second.body.player.id, first.body.player.id)
-    assert.equal(second.body.player.name, 'PEDRO')
+    assert.equal(second.body.player.name, 'pedro')
     assert.equal(second.body.isPersonalBest, false)
     assert.equal(second.body.isRecord, false)
     assert.deepEqual(second.body.rank, { today: 2, allTime: 2 })
@@ -96,7 +131,8 @@ describe('API con PostgreSQL', () => {
 
   test('superar el récord lo indica y reordena la tabla', async (t) => {
     if (skipReason) return t.skip(skipReason)
-    const res = await save(game('Lucía', 450)).expect(201)
+    const res = await save(game('Lucía', 450))
+    assert.equal(res.status, 201)
     assert.equal(res.body.isRecord, true)
     assert.deepEqual(res.body.rank, { today: 1, allTime: 1 })
   })
@@ -107,7 +143,7 @@ describe('API con PostgreSQL', () => {
     assert.equal(res.body.period, 'all')
     assert.deepEqual(
       res.body.entries.map((e) => [e.rank, e.playerName, e.score]),
-      [[1, 'Lucía', 450], [2, 'Ana', 300], [3, 'PEDRO', 100]],
+      [[1, 'Lucía', 450], [2, 'Ana', 300], [3, 'pedro', 100]],
     )
     assert.equal(res.body.stats.gamesTotal, 4)
     assert.equal(res.body.stats.playersTotal, 3)
@@ -119,7 +155,8 @@ describe('API con PostgreSQL', () => {
 
   test('los empates comparten puesto', async (t) => {
     if (skipReason) return t.skip(skipReason)
-    const res = await save(game('Mateo', 300)).expect(201)
+    const res = await save(game('Mateo', 300))
+    assert.equal(res.status, 201)
     assert.equal(res.body.rank.allTime, 2)
     const board = await request(app).get('/api/leaderboard?period=all').expect(200)
     assert.deepEqual(board.body.entries.map((e) => e.rank), [1, 2, 2, 4])
@@ -145,7 +182,7 @@ describe('API con PostgreSQL', () => {
 
   test('valida los datos de la partida', async (t) => {
     if (skipReason) return t.skip(skipReason)
-    const res = await save({ playerName: '', score: -1, level: 99 }).expect(400)
+    const res = await request(app).post('/api/games').send({ playerName: '', score: -1, level: 99 }).expect(400)
     assert.equal(res.body.details.length, 3)
   })
 
@@ -169,9 +206,46 @@ describe('API con PostgreSQL', () => {
     if (skipReason) return t.skip(skipReason)
     await request(app).get('/api/no-existe').expect(404)
   })
+
+  test('la reserva es atómica y los reintentos de guardado son idempotentes', async (t) => {
+    if (skipReason) return t.skip(skipReason)
+    const [first, second] = await Promise.all([reserve('Nuevo'), reserve('NUEVO')])
+    assert.deepEqual([first.response.status, second.response.status].sort(), [201, 409])
+    const winner = first.response.status === 201 ? first : second
+    const name = winner.response.body.playerName
+    const body = { ...game(name, 70), token: winner.token }
+    const saved = await request(app).post('/api/games').send(body).expect(201)
+    const retry = await request(app).post('/api/games').send(body).expect(201)
+    assert.deepEqual(retry.body, saved.body)
+    await request(app).post('/api/games').send({ ...body, token: randomUUID() }).expect(403)
+  })
+
+  test('el administrador revoca partidas pendientes al autorizar otra oportunidad', async (t) => {
+    if (skipReason) return t.skip(skipReason)
+    const pending = await reserve('Pendiente')
+    assert.equal(pending.response.status, 201)
+    assert.equal((await reserve('pendiente', pending.token)).response.status, 201)
+    await request(app).get('/api/admin/players').expect(401)
+    const list = await auth(request(app).get('/api/admin/players')).expect(200)
+    const player = list.body.players.find((item) => item.name === 'Pendiente')
+    await auth(request(app).post(`/api/admin/players/${player.id}/replay`)).expect(204)
+    await request(app).post('/api/games').send({ ...game('Pendiente', 0), token: pending.token }).expect(403)
+    assert.equal((await reserve('pendiente')).response.status, 201)
+    assert.equal((await reserve('PENDIENTE')).response.status, 409)
+  })
 })
 
 describe('API sin base de datos', () => {
+  test('el panel requiere credenciales configuradas y válidas', async () => {
+    const disabled = createApp({ pool: null, ensureDatabase: async () => {}, timezone: TIMEZONE })
+    await request(disabled).get('/api/admin/players').expect(503)
+    const protectedApp = createApp({
+      pool: null, ensureDatabase: async () => {}, timezone: TIMEZONE,
+      adminUser: 'admin', adminPassword: 'test-password',
+    })
+    await request(protectedApp).get('/api/admin/players').auth('admin', 'incorrecta').expect(401)
+  })
+
   test('responde 503 con un mensaje claro', async () => {
     const down = async () => {
       throw Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:5432'), { code: 'ECONNREFUSED' })

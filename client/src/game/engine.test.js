@@ -46,6 +46,37 @@ function catchAtCenter(engine, type, pointerType = 'mouse') {
 }
 
 describe('GameEngine', () => {
+  test('recupera puntaje y resta el tiempo transcurrido fuera del navegador', () => {
+    const original = createEngine()
+    startPlaying(original)
+    catchAtCenter(original, 'gold')
+    const saved = original.exportSession()
+    const restored = createEngine()
+    restored.restoreSession(saved, 5000)
+    expect(restored.s.score).toBe(50)
+    expect(restored.s.time).toBeCloseTo(saved.time - 5)
+    expect(restored.s.clock).toBeCloseTo(saved.clock + 5000)
+    expect(restored.getSnapshot().mode).toBe('playing')
+  })
+
+  test('una partida recuperada después de agotar el tiempo finaliza con el puntaje conservado', () => {
+    const original = createEngine()
+    startPlaying(original)
+    catchAtCenter(original, 'red')
+    const restored = createEngine()
+    restored.restoreSession(original.exportSession(), 120_000)
+    expect(restored.getSnapshot().result).toMatchObject({ score: 10, hits: 1 })
+    expect(restored.s.clock).toBeLessThanOrEqual(GAME_TIME * 1000 + 1)
+  })
+
+  test('el tiempo sigue corriendo cuando se retrasa el siguiente fotograma', () => {
+    const engine = createEngine()
+    startPlaying(engine)
+    const before = engine.s.time
+    engine.tick(engine.now + 5000)
+    expect(engine.s.time).toBeCloseTo(before - 5)
+  })
+
   test('empieza en el menú con el récord recibido', () => {
     const view = createEngine({ best: 321 }).getSnapshot()
     expect(view).toMatchObject({ mode: 'menu', score: 0, timeLeft: GAME_TIME, best: 321, level: 1, magic: 0 })

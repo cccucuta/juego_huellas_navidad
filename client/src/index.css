@@ -30,6 +30,30 @@ input {
   user-select: text;
 }
 
+.admin {
+  width: min(800px, calc(100% - 28px));
+  margin: 30px auto;
+}
+.admin-form {
+  display: grid;
+  gap: 10px;
+  max-width: 360px;
+}
+.admin-form input {
+  padding: 10px;
+}
+.admin-players {
+  padding: 0;
+  list-style: none;
+}
+.admin-players li {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  margin: 12px 0;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

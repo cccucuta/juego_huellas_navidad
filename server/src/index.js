@@ -24,6 +24,8 @@ const app = createApp({
   ensureDatabase,
   timezone: config.timezone,
   clientDist: config.clientDist,
+  adminUser: config.adminUser,
+  adminPassword: config.adminPassword,
 })
 
 const server = app.listen(config.port, () => {
@@ -46,7 +48,7 @@ server.on('error', (err) => {
 
 ensureDatabase().catch((err) => {
   console.warn(`[db] PostgreSQL no disponible: ${describeDbError(err)}`)
-  console.warn('[db] Ejecuta "npm run db:up". Mientras tanto se puede jugar, pero sin tabla de campeones.')
+  console.warn('[db] Ejecuta "npm run db:up". Se necesita la base de datos para iniciar partidas.')
 })
 
 let closing = false

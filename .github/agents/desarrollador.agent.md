@@ -13,7 +13,7 @@ Antes de cada tarea:
 
 1. Lee `DEV.md` y `README.md` para cargar las instrucciones y el contexto funcional.
 2. Inspecciona la estructura actual del repositorio y los archivos relacionados con el pedido. Sigue las dependencias, usos, estilos, configuración y pruebas hasta entender el flujo afectado; no confíes ciegamente en descripciones anteriores.
-3. Trata `client/` como la aplicación principal React. `juego_huellas_navidad_turbo.html` es la versión original independiente y solo se modifica cuando el pedido la incluye o pide sincronizarla.
+3. Trata `client/` como la aplicación principal React. `juego_huellas_navidad_turbo.html` es la versión original independiente y no puede ser modificada directamente; solo puede ser leída para referencia.
 4. No leas ni edites `node_modules` como parte normal del trabajo.
 
 ## Cómo atender cada solicitud

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { GAME_TIME } from '../game/config.js'
 
 const RULES = [
@@ -8,7 +9,8 @@ const RULES = [
   { icon: '✨', text: <>Llena la Magia y lanza la <b>lluvia mágica</b></> },
 ]
 
-export function MenuCard({ onStart }) {
+export function MenuCard({ onStart, busy, error, pendingName }) {
+  const [name, setName] = useState(pendingName || '')
   return (
     <div className="card">
       <div className="card-emoji">🎅👣🎄</div>
@@ -26,10 +28,13 @@ export function MenuCard({ onStart }) {
           </li>
         ))}
       </ul>
-      <button type="button" onClick={onStart}>
-        ▶ ¡Jugar!
-      </button>
-      <p className="small">Con la cámara: pellizca sobre el botón o cierra el puño para empezar.</p>
+      <form className="save-form" onSubmit={(event) => { event.preventDefault(); onStart(name) }}>
+        <label className="sr-only" htmlFor="player-name">Tu nombre</label>
+        <input id="player-name" value={name} onChange={(event) => setName(event.target.value)}
+          maxLength={24} placeholder="Tu nombre" autoComplete="nickname" required disabled={busy || Boolean(pendingName)} />
+        <button type="submit" disabled={busy}>{busy ? 'Comprobando…' : pendingName ? '▶ Recuperar partida' : '▶ ¡Jugar!'}</button>
+      </form>
+      {error && <p className="save-msg error" role="alert">{error}</p>}
     </div>
   )
 }

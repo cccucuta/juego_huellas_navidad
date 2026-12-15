@@ -9,15 +9,18 @@
 
 ## Cliente
 
-- `client/src/App.jsx` compone la interfaz, cámara, sonido, mensajes y tabla de campeones.
+- `client/src/App.jsx` compone la interfaz, la reserva de partida, sonido, mensajes y tabla de campeones.
 - `client/src/game/engine.js` contiene la lógica del juego y no depende de React. Mantener las reglas en el motor y utilizar su suscripción (`subscribe` / `getSnapshot`) para publicar la vista.
 - `client/src/game/config.js` define tiempo, niveles, dificultad, multiplicadores y mensajes predeterminados.
-- `client/src/game/handTracker.js` integra MediaPipe y la cámara; el reconocimiento se carga al activar la cámara.
+- La integración de cámara heredada permanece en el código, pero no está conectada a la interfaz principal.
 - `client/src/game/particles.js` y `sound.js` gestionan efectos visuales y sonido.
 - `client/src/hooks/` integra motor, cámara, teclado y tabla; `components/` contiene la interfaz; `lib/api.js` y `lib/storage.js` gestionan API y almacenamiento local.
 - El movimiento y los efectos por fotograma se actualizan en canvas o directamente en el DOM cuando corresponde, evitando renders innecesarios de React.
-- Preservar el juego con mouse, pantalla táctil y cámara, además de los controles de teclado existentes. El acceso a cámara requiere `localhost` o HTTPS.
-- Si la API no está disponible, el juego sigue siendo utilizable con los valores predeterminados y el récord local. La tabla de campeones depende del servidor.
+- La interfaz principal usa mouse o pantalla táctil; Espacio activa la lluvia mágica.
+- La API y PostgreSQL son obligatorios para reservar y guardar partidas. Los mensajes pueden usar los valores predeterminados si falla la API.
+- Antes de jugar se reserva atómicamente el nombre normalizado, sin distinguir mayúsculas. Los jugadores existentes ya consumieron su oportunidad; `/admin` puede habilitar una adicional sin borrar el historial y revoca cualquier intento pendiente.
+- La credencial aleatoria y el progreso del intento se guardan en localStorage del mismo navegador. Tras cerrar o recargar se puede recuperar; el tiempo continúa transcurriendo y, si se agotó, se guarda el resultado conservado. El navegador debe permitir almacenamiento local.
+- El panel `/admin` usa autenticación HTTP Basic con `ADMIN_USER` y `ADMIN_PASSWORD` configurados en el servidor y limita intentos fallidos. Debe publicarse exclusivamente mediante HTTPS; proteger también el acceso directo al servidor detrás del proxy.
 
 ## Servidor y API
 
@@ -26,7 +29,9 @@
   - `GET /api/health`
   - `GET /api/messages`
   - `GET /api/leaderboard?period=today|all&limit=10`
-  - `POST /api/games`
+  - `POST /api/attempts`: reserva de nombre idempotente mediante token UUID v4.
+  - `POST /api/games`: finaliza el intento con ese token; los reintentos de guardado son idempotentes.
+  - `GET /api/admin/players` y `POST /api/admin/players/:id/replay`: requieren credenciales de administrador.
 - Las partidas guardan jugador, puntaje, combo, huellas, nivel, duración y modo de entrada. Los nombres de jugador no distinguen mayúsculas; el límite es de 24 caracteres.
 - Utilizar consultas SQL parametrizadas. Mantener validación del lado del servidor y transacciones para operaciones relacionadas con guardar una partida.
 - El periodo `today` se calcula con `APP_TIMEZONE`; conservar esta zona horaria en consultas y estadísticas.
@@ -36,6 +41,8 @@
 
 - Las migraciones SQL están en `server/db/migrations/` y se aplican en orden desde `server/src/migrate.js`, tanto al iniciar el servidor como con `npm run db:migrate`.
 - Los cambios de esquema se agregan en una nueva migración; las migraciones existentes representan cambios ya versionados.
+- `game_attempts` guarda el hash de la credencial del intento, su resultado y su revocación; `players.replay_allowed` habilita una única oportunidad adicional.
+- La migración `004_resultado_intento.sql` agrega `game_attempts.result` cuando falta en instalaciones que aplicaron una versión anterior de `003`; no elimina partidas.
 - PostgreSQL local de desarrollo: `npm run db:up`; detenerlo con `npm run db:down`. La configuración de contenedores está en `docker-compose-dev.yml`.
 - Las pruebas de integración usan `huellas_navidad_test` por defecto y requieren PostgreSQL. Mantener separada esa base de cualquier base con datos reales.
 

@@ -1,20 +1,34 @@
-import { useCallback, useEffect, useState } from 'react'
-import { CameraBox } from './components/CameraBox.jsx'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { AdminPanel } from './components/AdminPanel.jsx'
 import { GameBoard } from './components/GameBoard.jsx'
 import { Header } from './components/Header.jsx'
 import { HelpSection } from './components/HelpSection.jsx'
 import { Leaderboard } from './components/Leaderboard.jsx'
 import { Toolbar } from './components/Toolbar.jsx'
 import { useGameEngine } from './hooks/useGameEngine.js'
-import { useHandCamera } from './hooks/useHandCamera.js'
 import { useKeyboardControls } from './hooks/useKeyboardControls.js'
 import { useLeaderboard } from './hooks/useLeaderboard.js'
 import { api } from './lib/api.js'
 import { storage } from './lib/storage.js'
 
 export default function App() {
+  return window.location.pathname.replace(/\/$/, '') === '/admin' ? <AdminPanel /> : <GameApp />
+}
+
+function GameApp() {
   const [engine, view] = useGameEngine()
-  const camera = useHandCamera(engine)
+  const [stored, setStored] = useState(() => {
+    try {
+      return { attempt: storage.getAttempt(), error: '' }
+    } catch {
+      return { attempt: null, error: 'No se pudo acceder al almacenamiento del navegador. Habilítalo para jugar.' }
+    }
+  })
+  const attemptRef = useRef(null)
+  const [attempt, setAttempt] = useState(null)
+  const [startBusy, setStartBusy] = useState(false)
+  const [startError, setStartError] = useState('')
+  const [storageError, setStorageError] = useState('')
   const [soundOn, setSoundOn] = useState(storage.getSoundOn)
   const [period, setPeriod] = useState('today')
   const [refreshKey, setRefreshKey] = useState(0)
@@ -23,6 +37,24 @@ export default function App() {
   const serverRecord = leaderboard.stats?.record?.score ?? 0
 
   useKeyboardControls(engine)
+
+  useEffect(() => {
+    let previous = ''
+    return engine.subscribe(() => {
+      if (!attemptRef.current) return
+      const session = engine.exportSession()
+      const signature = JSON.stringify({ ...session, time: Math.ceil(session.time), clock: 0 })
+      if (signature === previous) return
+      previous = signature
+      const updated = { ...attemptRef.current, session, savedAt: Date.now() }
+      try {
+        storage.setAttempt(updated)
+        attemptRef.current = updated
+      } catch {
+        setStorageError('No se pudo guardar el progreso en este navegador; no se podrá recuperar si cierras la página.')
+      }
+    })
+  }, [engine])
 
   // Mensajes navideños desde PostgreSQL; sin servidor se usan los que trae el juego.
   useEffect(() => {
@@ -43,12 +75,59 @@ export default function App() {
 
   const handleSaved = useCallback(
     (saved) => {
+      attemptRef.current = null
+      try {
+        storage.clearAttempt()
+        setStored({ attempt: null, error: '' })
+      } catch {
+        setStorageError('No se pudo limpiar la partida guardada en este navegador.')
+      }
       setHighlight(saved.player.name)
       refreshLeaderboard()
       if (saved.isRecord) engine.celebrate()
     },
     [engine, refreshLeaderboard],
   )
+
+  async function handleStart(name) {
+    if (startBusy || stored.error) return
+    setStartBusy(true)
+    setStartError('')
+    let next = stored.attempt
+    try {
+      if (!next) {
+        const playerName = name.normalize('NFC').replace(/\p{Cc}/gu, '').replace(/\s+/gu, ' ').trim()
+        if (!playerName) throw new Error('Escribe tu nombre para comenzar.')
+        next = { playerName, token: crypto.randomUUID(), session: null, savedAt: Date.now() }
+        storage.setAttempt(next)
+        setStored({ attempt: next, error: '' })
+      }
+      const response = await api.startAttempt({ playerName: next.playerName, token: next.token })
+      next = { ...next, playerName: response.playerName }
+      storage.setAttempt(next)
+      attemptRef.current = next
+      setAttempt(next)
+      if (next.session) engine.restoreSession(next.session, Math.max(0, Date.now() - next.savedAt))
+      else {
+        engine.start()
+        const elapsed = Math.max(0, Date.now() - next.savedAt)
+        if (elapsed > 250) engine.restoreSession(engine.exportSession(), elapsed)
+        else engine.flush()
+      }
+    } catch (error) {
+      if (error.status === 400 || error.status === 409) {
+        try {
+          storage.clearAttempt()
+          setStored({ attempt: null, error: '' })
+        } catch {
+          setStorageError('No se pudo limpiar la partida guardada en este navegador.')
+        }
+      }
+      setStartError(error.message)
+    } finally {
+      setStartBusy(false)
+    }
+  }
 
   function toggleSound() {
     const next = !soundOn
@@ -61,20 +140,20 @@ export default function App() {
     <>
       <Header />
       <Toolbar
-        camera={camera.state}
-        onToggleCamera={camera.toggle}
         magicReady={view.magicReady}
         onMagic={() => engine.castMagic()}
         soundOn={soundOn}
         onToggleSound={toggleSound}
-        onRestart={() => engine.start()}
       />
       <div className="status" role="status" aria-live="polite">
         {view.status}
       </div>
+      {storageError && <p className="status" role="alert">{storageError}</p>}
 
       <main className="game-wrap">
-        <GameBoard engine={engine} view={view} onSaved={handleSaved} />
+        <GameBoard engine={engine} view={view} onSaved={handleSaved} onStart={handleStart}
+          startBusy={startBusy} startError={stored.error || startError} pendingName={stored.attempt?.playerName}
+          attempt={attempt} />
       </main>
 
       <div className="below">
@@ -91,7 +170,6 @@ export default function App() {
         <HelpSection />
       </div>
 
-      <CameraBox videoRef={camera.videoRef} canvasRef={camera.canvasRef} active={camera.state !== 'off'} />
     </>
   )
 }

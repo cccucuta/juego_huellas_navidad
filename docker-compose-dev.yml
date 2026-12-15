@@ -34,6 +34,8 @@ services:
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-huellas}:${POSTGRES_PASSWORD:-huellas}@db:5432/${POSTGRES_DB:-huellas_navidad}
       APP_TIMEZONE: ${APP_TIMEZONE:-America/Bogota}
+      ADMIN_USER: ${ADMIN_USER:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       PORT: 3001
     ports:
       - "${APP_PORT:-8088}:3001"

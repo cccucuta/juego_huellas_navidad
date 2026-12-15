@@ -37,7 +37,7 @@ const SHAKE_KEYFRAMES = [[0, 0], [-9, 4], [8, -5], [-6, -3], [5, 4], [0, 0]].map
   easing: 'ease',
 }))
 
-export const INITIAL_STATUS = 'Juega con el mouse, con el dedo en pantalla táctil o activa la cámara.'
+export const INITIAL_STATUS = 'Juega con el mouse o con el dedo en pantalla táctil.'
 
 export class GameEngine {
   /**
@@ -223,7 +223,8 @@ export class GameEngine {
   /* ------------------------------------------------------------------ */
 
   tick(now) {
-    const dt = Math.min(0.05, (now - (this.lastFrame ?? now)) / 1000)
+    const elapsed = Math.max(0, (now - (this.lastFrame ?? now)) / 1000)
+    const dt = Math.min(0.05, elapsed)
     this.lastFrame = now
     this.now = now
 
@@ -233,8 +234,8 @@ export class GameEngine {
 
     const s = this.s
     if (s.mode === 'playing') {
-      s.clock += dt * 1000
-      s.time -= dt
+      s.clock += Math.min(elapsed, Math.max(0, s.time)) * 1000
+      s.time -= elapsed
       if (s.time <= 0) {
         this.end()
       } else {
@@ -344,6 +345,39 @@ export class GameEngine {
     this.lastTimeShown = -1
     this.updateTime()
     this.invalidate()
+  }
+
+  exportSession() {
+    const { mode, score, combo, maxCombo, hits, level, time, magic, clock, msgIdx, lastMsg } = this.s
+    return { mode, score, combo, maxCombo, hits, level, time, magic, clock, msgIdx, lastMsg, inputs: this.inputs, result: this.result }
+  }
+
+  restoreSession(saved, elapsedMs) {
+    if (saved.mode === 'over' && saved.result) {
+      this.result = saved.result
+      this.s.mode = 'over'
+      this.status = `Fin de la partida: ${saved.result.score} puntos.`
+      this.invalidate()
+      this.flush()
+      return
+    }
+    this.start()
+    const elapsed = Math.max(0, elapsedMs - (saved.mode === 'countdown' ? 2250 : 0)) / 1000
+    Object.assign(this.s, {
+      mode: 'playing', score: saved.score, combo: saved.combo, maxCombo: saved.maxCombo,
+      hits: saved.hits, level: saved.level, magic: saved.magic,
+      clock: saved.clock + Math.min(elapsed, Math.max(0, saved.time)) * 1000,
+      msgIdx: saved.msgIdx, lastMsg: saved.lastMsg, nextSpawn: saved.clock + 600,
+      nextSanta: saved.clock + 13000,
+      time: saved.time - elapsed,
+    })
+    this.inputs = saved.inputs
+    this.countdown = null
+    this.lastFrame = undefined
+    this.status = '¡Atrapa las huellas! Evita el carbón ✖'
+    if (this.s.time <= 0) this.end()
+    this.invalidate()
+    this.flush()
   }
 
   end() {

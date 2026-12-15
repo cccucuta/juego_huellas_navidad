@@ -52,6 +52,8 @@ export const config = {
   port: readPositiveInt('PORT', 3001),
   databaseUrl: resolveDatabaseUrl(),
   timezone: resolveTimezone(process.env.APP_TIMEZONE),
+  adminUser: process.env.ADMIN_USER,
+  adminPassword: process.env.ADMIN_PASSWORD,
   /** Cliente compilado (npm run build). Si existe, el servidor también lo publica. */
   clientDist: path.join(ROOT_DIR, 'client', 'dist'),
 }

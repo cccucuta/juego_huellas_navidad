@@ -27,7 +27,7 @@ async function request(path, { signal, ...options } = {}) {
   try {
     response = await fetch(`${BASE_URL}/api${path}`, {
       ...options,
-      headers: { Accept: 'application/json', ...(options.body && { 'Content-Type': 'application/json' }) },
+      headers: { Accept: 'application/json', ...(options.body && { 'Content-Type': 'application/json' }), ...options.headers },
       signal: controller.signal,
     })
   } catch (err) {
@@ -39,7 +39,7 @@ async function request(path, { signal, ...options } = {}) {
     signal?.removeEventListener('abort', forwardAbort)
   }
 
-  const data = await response.json().catch(() => null)
+  const data = response.status === 204 ? null : await response.json().catch(() => null)
   if (!response.ok) {
     const fallback =
       response.status >= 500
@@ -59,4 +59,9 @@ export const api = {
     request(`/leaderboard?${new URLSearchParams({ period, limit: String(limit) })}`, options),
 
   saveGame: (game) => request('/games', { method: 'POST', body: JSON.stringify(game) }),
+  startAttempt: (attempt) => request('/attempts', { method: 'POST', body: JSON.stringify(attempt) }),
+  getAdminPlayers: (authorization) => request('/admin/players', { headers: { Authorization: authorization } }),
+  allowReplay: (id, authorization) => request(`/admin/players/${id}/replay`, {
+    method: 'POST', headers: { Authorization: authorization },
+  }),
 }

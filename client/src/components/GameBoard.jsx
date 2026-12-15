@@ -15,7 +15,7 @@ function toLocal(event) {
   return { x: event.clientX - rect.left - board.clientLeft, y: event.clientY - rect.top - board.clientTop }
 }
 
-export function GameBoard({ engine, view, onSaved }) {
+export function GameBoard({ engine, view, onSaved, onStart, startBusy, startError, pendingName, attempt }) {
   const boardRef = useRef(null)
   const canvasRef = useRef(null)
   const pointerRef = useRef(null)
@@ -90,12 +90,12 @@ export function GameBoard({ engine, view, onSaved }) {
 
       {view.mode === 'menu' && (
         <div className="overlay">
-          <MenuCard onStart={() => engine.start()} />
+          <MenuCard onStart={onStart} busy={startBusy} error={startError} pendingName={pendingName} />
         </div>
       )}
       {view.mode === 'over' && view.result && (
         <div className="overlay">
-          <GameOverCard key={view.result.id} result={view.result} onPlayAgain={() => engine.start()} onSaved={onSaved} />
+          <GameOverCard key={view.result.id} result={view.result} attempt={attempt} onSaved={onSaved} />
         </div>
       )}
     </section>

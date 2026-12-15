@@ -4,6 +4,7 @@ const KEYS = {
   best: 'huellasBest',
   player: 'huellasPlayer',
   sound: 'huellasSound',
+  attempt: 'huellasAttempt',
 }
 
 function read(key) {
@@ -29,4 +30,7 @@ export const storage = {
   setPlayerName: (name) => write(KEYS.player, name),
   getSoundOn: () => read(KEYS.sound) !== 'off',
   setSoundOn: (on) => write(KEYS.sound, on ? 'on' : 'off'),
+  getAttempt: () => JSON.parse(localStorage.getItem(KEYS.attempt) || 'null'),
+  setAttempt: (attempt) => localStorage.setItem(KEYS.attempt, JSON.stringify(attempt)),
+  clearAttempt: () => localStorage.removeItem(KEYS.attempt),
 }
