@@ -2,8 +2,8 @@
 
 export const GAME_TIME = 15; // segundos
 export const COUNTDOWN_STEP_MS = 750;
-export const MAX_LEVEL = 13;
-export const HITS_PER_LEVEL = 10;
+export const MAX_LEVEL = 20;
+export const HITS_PER_LEVEL = 5;
 
 /** Dificultad según el nivel: cada nivel aparecen más huellas, más seguido y duran menos. */
 export const levelConfig = {
