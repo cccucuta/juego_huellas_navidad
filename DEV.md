@@ -34,6 +34,7 @@
   - `POST /api/admin/session` y `DELETE /api/admin/session`: inician y cierran la sesión administrativa.
   - `GET /api/admin/players` y `POST /api/admin/players/:id/replay`: requieren sesión o credenciales de administrador.
 - Las partidas guardan jugador, puntaje, combo, huellas, nivel, duración y modo de entrada. Los nombres de jugador no distinguen mayúsculas; el límite es de 24 caracteres.
+- Las reservas (`POST /api/attempts`) y los guardados (`POST /api/games`) comparten un límite de 400 solicitudes por IP por minuto para permitir el uso en auditorios de hasta 170 jugadores.
 - El nivel máximo guardado debe coincidir con `MAX_LEVEL` del motor del juego (actualmente 20); al cambiarlo, actualizar la validación del servidor y la restricción mediante una migración nueva.
 - Utilizar consultas SQL parametrizadas. Mantener validación del lado del servidor y transacciones para operaciones relacionadas con guardar una partida.
 - El periodo `today` se calcula con `APP_TIMEZONE`; conservar esta zona horaria en consultas y estadísticas.

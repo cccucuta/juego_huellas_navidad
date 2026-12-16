@@ -139,8 +139,10 @@ Respuesta (`201`):
 ```
 
 Los nombres no distinguen mayúsculas ("ana" y "Ana" son el mismo nombre). El guardado es idempotente por token.
-Las reservas y guardados se limitan por IP. Los puntajes y el progreso los envía el navegador, así que no son a
-prueba de trampas: es un juego familiar.
+Las reservas y los guardados comparten un límite de **400 solicitudes por IP por minuto**. Esto deja margen para
+170 jugadores en un auditorio, con una reserva y un guardado por persona dentro del mismo minuto. La capacidad
+real también depende del servidor y PostgreSQL. Los puntajes y el progreso los envía el navegador, así que no son
+a prueba de trampas: es un juego familiar.
 
 ## Base de datos
 

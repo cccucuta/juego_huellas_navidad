@@ -40,7 +40,7 @@ before(async () => {
     await pool.query('DROP TABLE IF EXISTS game_attempts, games, players, christmas_messages, schema_migrations CASCADE')
     await runMigrations(pool)
     app = createApp({
-      pool, ensureDatabase: async () => {}, timezone: TIMEZONE, saveLimitPerMinute: 1_000,
+      pool, ensureDatabase: async () => {}, timezone: TIMEZONE, participantRequestLimitPerMinute: 1_000,
       adminUser: 'admin', adminPassword: 'test-password',
     })
   } catch (err) {
@@ -258,11 +258,26 @@ describe('API sin base de datos', () => {
     assert.equal(health.body.database, 'down')
   })
 
-  test('limita las partidas guardadas por minuto', async () => {
-    const offline = createApp({ pool: null, ensureDatabase: async () => {}, timezone: TIMEZONE, saveLimitPerMinute: 2 })
+  test('limita reservas y partidas por minuto', async () => {
+    const offline = createApp({
+      pool: null, ensureDatabase: async () => {}, timezone: TIMEZONE, participantRequestLimitPerMinute: 2,
+    })
     await request(offline).post('/api/games').send({}).expect(400)
     await request(offline).post('/api/games').send({}).expect(400)
     const res = await request(offline).post('/api/games').send({}).expect(429)
     assert.match(res.body.error, /Espera un minuto/)
+  })
+
+  test('permite reservar y guardar partidas para 170 jugadores en un minuto', async () => {
+    const offline = createApp({ pool: null, ensureDatabase: async () => {}, timezone: TIMEZONE })
+    for (let player = 0; player < 170; player += 1) {
+      await request(offline).post('/api/attempts').send({}).expect(400)
+      await request(offline).post('/api/games').send({}).expect(400)
+    }
+    for (let extraRequest = 0; extraRequest < 60; extraRequest += 1) {
+      const path = extraRequest % 2 === 0 ? '/api/attempts' : '/api/games'
+      await request(offline).post(path).send({}).expect(400)
+    }
+    await request(offline).post('/api/attempts').send({}).expect(429)
   })
 })
