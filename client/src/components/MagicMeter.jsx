@@ -11,7 +11,7 @@ export function MagicMeter({ magic }) {
       aria-valuenow={percent}
     >
       <div className="meter-fill" style={{ width: `${magic}%` }} />
-      <span className="meter-text">{full ? '¡MAGIA LISTA! Palma abierta o Espacio' : `Magia ${percent}%`}</span>
+      <span className="meter-text">{full ? '¡MAGIA LISTA!' : `Magia ${percent}%`}</span>
     </div>
   )
 }
