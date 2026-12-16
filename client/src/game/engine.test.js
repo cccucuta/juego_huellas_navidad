@@ -127,14 +127,14 @@ describe('GameEngine', () => {
     expect(engine.getSnapshot().big.text).toBe('¡COMBO x2!')
   })
 
-  test('la huella dorada da +50 y +3 segundos', () => {
+  test('la huella dorada da +50 y +1 segundo', () => {
     const engine = createEngine()
     startPlaying(engine)
     const before = engine.s.time
     catchAtCenter(engine, 'gold')
     expect(engine.s.score).toBe(50)
     expect(engine.s.magic).toBe(20)
-    expect(engine.s.time).toBeCloseTo(before + 3)
+    expect(engine.s.time).toBeCloseTo(before + 1)
   })
 
   test('el carbón quita 25 puntos y 3 segundos, y rompe el combo', () => {
@@ -206,7 +206,7 @@ describe('GameEngine', () => {
     expect(engine.targets).toHaveLength(0)
     expect(engine.s.score).toBe(10 + 50)
     expect(engine.s.magic).toBe(7 + 20) // la barra se vacía y vuelve a llenarse con lo atrapado
-    expect(engine.s.time).toBeCloseTo(before + 3 + 2)
+    expect(engine.s.time).toBeCloseTo(before + 1 + 2)
   })
 
   test('al acabarse el tiempo termina la partida con el resultado', () => {

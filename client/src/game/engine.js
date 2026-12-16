@@ -576,13 +576,13 @@ export class GameEngine {
     s.hits++
     s.magic = Math.min(100, s.magic + (gold ? 20 : 7))
     if (gold) {
-      s.time += 3
+      s.time += 1
       this.sound?.gold()
     } else {
       this.sound?.pop(s.combo)
     }
     this.fx?.burst(p.x, p.y, gold ? 44 : 20, { colors: gold ? GOLD_COLORS : CONFETTI, speed: gold ? 380 : 300 })
-    this.floatText(p.x, p.y, `+${pts}${gold ? '  +3s' : ''}`, gold ? '#ffd45c' : '#fff', gold ? 32 : 26)
+    this.floatText(p.x, p.y, `+${pts}${gold ? '  +1s' : ''}`, gold ? '#ffd45c' : '#fff', gold ? 32 : 26)
 
     s.msgIdx = (s.msgIdx + 1) % this.messages.length
     s.lastMsg = this.messages[s.msgIdx]
