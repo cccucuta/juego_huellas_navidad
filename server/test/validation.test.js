@@ -21,6 +21,11 @@ describe('parseGamePayload', () => {
     assert.deepEqual(parseGamePayload(valid), valid)
   })
 
+  test('acepta el nivel máximo del juego y rechaza niveles superiores', () => {
+    assert.equal(parseGamePayload({ ...valid, level: 20 }).level, 20)
+    assert.throws(() => parseGamePayload({ ...valid, level: 21 }), HttpError)
+  })
+
   test('aplica valores por defecto a los campos opcionales', () => {
     assert.deepEqual(parseGamePayload({ playerName: 'Ana', score: 0 }), {
       playerName: 'Ana', score: 0, maxCombo: 0, hits: 0, level: 1, durationMs: 0, inputMode: 'mouse',
@@ -33,7 +38,7 @@ describe('parseGamePayload', () => {
 
   test('rechaza datos inválidos con el detalle de cada campo', () => {
     assert.throws(
-      () => parseGamePayload({ playerName: '   ', score: -5, level: 13, inputMode: 'joystick', hits: 1.5 }),
+      () => parseGamePayload({ playerName: '   ', score: -5, level: 21, inputMode: 'joystick', hits: 1.5 }),
       (err) => {
         assert.ok(err instanceof HttpError)
         assert.equal(err.status, 400)

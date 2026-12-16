@@ -147,7 +147,7 @@ prueba de trampas: es un juego familiar.
 | Tabla                | Contenido                                                            |
 | -------------------- | -------------------------------------------------------------------- |
 | `players`            | Jugadores (nombre único sin distinguir mayúsculas)                   |
-| `games`              | Partidas: puntaje, combo máximo, huellas, nivel, duración, control usado y fecha |
+| `games`              | Partidas: puntaje, combo máximo, huellas, nivel (máximo 20), duración, control usado y fecha |
 | `game_attempts`      | Reservas, hash de credencial, resultado guardado y revocación |
 | `christmas_messages` | Mensajes que aparecen al atrapar huellas (editables)                 |
 | `schema_migrations`  | Migraciones aplicadas                                                |

@@ -105,10 +105,11 @@ describe('API con PostgreSQL', () => {
 
   test('POST /api/games guarda la primera partida como récord', async (t) => {
     if (skipReason) return t.skip(skipReason)
-    const res = await save(game('  Ana  ', 300, { inputMode: 'camera' }))
+    const res = await save(game('  Ana  ', 300, { inputMode: 'camera', level: 20 }))
     assert.equal(res.status, 201)
     assert.equal(res.body.player.name, 'Ana')
     assert.equal(res.body.game.score, 300)
+    assert.equal(res.body.game.level, 20)
     assert.equal(res.body.game.inputMode, 'camera')
     assert.equal(res.body.isRecord, true)
     assert.equal(res.body.isPersonalBest, true)

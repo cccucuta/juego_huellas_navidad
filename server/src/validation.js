@@ -1,7 +1,7 @@
 import { HttpError } from './http-error.js'
 
 export const NAME_MAX_LENGTH = 24
-export const MAX_LEVEL = 12
+export const MAX_LEVEL = 20
 export const INPUT_MODES = ['mouse', 'touch', 'camera']
 export const PERIODS = ['today', 'all']
 
