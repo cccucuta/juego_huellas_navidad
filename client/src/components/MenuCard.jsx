@@ -30,7 +30,7 @@ const RULES = [
 		icon: "🛷",
 		text: (
 			<>
-				Trineo de Papá Noel: <b>+100 y +5 segundos</b>
+				Trineo de Papá Noel: <b>+100 y +3 segundos</b>
 			</>
 		),
 	},
