@@ -1,0 +1,23 @@
+-- Mensajes navideños.
+INSERT INTO christmas_messages (emoji, title, body, sort_order) VALUES
+  ('🎅', 'Feliz Navidad', 'Que la alegría y el espíritu navideño llenen tu hogar.', 9),
+  ('🧡', 'Calor de hogar', 'Que los pequeños momentos compartidos se conviertan en grandes recuerdos.', 10),
+  ('🌟', 'Brilla tu bondad', 'Un gesto amable puede hacer que alguien viva una Navidad más feliz.', 11),
+  ('🍪', 'Dulces encuentros', 'Que siempre haya un motivo para sentarnos juntos y conversar.', 12),
+  ('🛷', 'Rumbo a nuevos sueños', 'Que el año que llega te acerque a todo aquello que deseas alcanzar.', 13),
+  ('🕊️', 'Paz en cada paso', 'Que la serenidad acompañe tus decisiones y la esperanza tus caminos.', 14),
+  ('🧣', 'Abrigo para el alma', 'Una palabra cariñosa también puede ser el mejor regalo.', 15),
+  ('🎶', 'Canciones que reúnen', 'Que la música y las risas llenen de vida cada encuentro familiar.', 16),
+  ('🍊', 'Sabor a buenos recuerdos', 'Disfruta las tradiciones que hacen especial esta época del año.', 17),
+  ('🌠', 'Deseos al cielo', 'Que nunca te falte ilusión para imaginar todo lo bueno que puede venir.', 18),
+  ('🧤', 'Manos generosas', 'Compartir lo que tenemos multiplica la alegría de estas fiestas.', 19),
+  ('🏠', 'Un lugar para volver', 'Que tu hogar sea siempre refugio, confianza y bienvenida.', 20),
+  ('🎨', 'Colores de esperanza', 'Cada nuevo día trae una oportunidad para empezar con entusiasmo.', 21),
+  ('🥁', 'Ritmo de celebración', 'Que la alegría encuentre su camino hasta cada rincón de tu casa.', 22),
+  ('🫂', 'El regalo de estar cerca', 'Aprovecha cada abrazo y cada instante junto a quienes quieres.', 23),
+  ('🌿', 'Renovar la ilusión', 'Deja espacio para nuevas metas, aprendizajes y momentos felices.', 24),
+  ('🧁', 'Compartir sabe mejor', 'Las cosas sencillas se disfrutan más cuando se viven en compañía.', 25),
+  ('💫', 'Una chispa de alegría', 'Lleva tu entusiasmo contigo y contagia sonrisas a tu alrededor.', 26),
+  ('🪅', 'Fiesta de buenos momentos', 'Que esta celebración te regale historias bonitas para recordar.', 27),
+  ('🌄', 'Comienzos luminosos', 'Recibe cada cambio con valentía y confianza en tus capacidades.', 28),
+  ('🎀', 'Detalles con cariño', 'La atención y el afecto hacen inolvidable cualquier celebración.', 29);
