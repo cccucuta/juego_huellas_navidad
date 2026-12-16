@@ -68,4 +68,7 @@ export const api = {
   allowReplay: (id, csrfToken) => request(`/admin/players/${id}/replay`, {
     method: 'POST', headers: { 'X-CSRF-Token': csrfToken },
   }),
+  deleteAdminPlayer: (id, csrfToken) => request(`/admin/players/${id}`, {
+    method: 'DELETE', headers: { 'X-CSRF-Token': csrfToken },
+  }),
 }

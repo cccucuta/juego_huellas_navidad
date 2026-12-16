@@ -92,6 +92,28 @@ export function AdminPanel() {
     }
   }
 
+  async function deletePlayer(player) {
+    const confirmed = window.confirm(
+      `¿Eliminar a ${player.name} y todo su historial de juego? Esta acción no se puede deshacer.`,
+    )
+    if (!confirmed) return
+
+    setBusy(true)
+    setError('')
+    try {
+      await api.deleteAdminPlayer(player.id, session.csrfToken)
+      setPlayers((currentPlayers) => currentPlayers.filter((item) => item.id !== player.id))
+    } catch (err) {
+      if (err.status === 401) {
+        setSession(null)
+        setPlayers([])
+      }
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <main className="admin panel">
       <h1>Administración de jugadores</h1>
@@ -111,9 +133,14 @@ export function AdminPanel() {
             {players.map((player) => (
               <li key={player.id}>
                 <span>{player.name}</span>
-                <button type="button" disabled={busy || player.replayAllowed} onClick={() => enableReplay(player.id)}>
-                  {player.replayAllowed ? 'Oportunidad habilitada' : 'Autorizar otra oportunidad'}
-                </button>
+                <div className="admin-player-actions">
+                  <button type="button" disabled={busy || player.replayAllowed} onClick={() => enableReplay(player.id)}>
+                    {player.replayAllowed ? 'Oportunidad habilitada' : 'Autorizar otra oportunidad'}
+                  </button>
+                  <button type="button" className="danger" disabled={busy} onClick={() => deletePlayer(player)}>
+                    Eliminar jugador
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

@@ -38,7 +38,9 @@ resultado conservado. No borres los datos del navegador: contienen la credencial
 Para habilitar otra oportunidad, configura `ADMIN_USER` y `ADMIN_PASSWORD` en el entorno del servidor o en
 `.env`, reinicia la aplicación y entra en `/admin` (por ejemplo, `https://play-huellas.cccucuta.org.co/admin`).
 Elige **Autorizar otra oportunidad** junto al jugador. Se conserva el historial y se cancela cualquier intento
-anterior pendiente. Tras jugar la nueva oportunidad, se necesita otra autorización para volver a jugar.
+anterior pendiente. También puedes eliminar al jugador: el panel pide confirmación y borra permanentemente sus
+partidas y oportunidades junto con su registro. Tras jugar la nueva oportunidad, se necesita otra autorización
+para volver a jugar.
 
 El panel inicia sesión mediante HTTP Basic y mantiene una cookie HttpOnly durante una hora, incluso al recargar.
 La sesión termina al cerrar sesión, al vencer la hora o al reiniciar el servidor. El panel y la API deben
@@ -118,6 +120,7 @@ Abre **<http://localhost:8088>** (juego + API + PostgreSQL). Para detenerlo: `do
 | DELETE | `/api/admin/session`                       | Cierra la sesión administrativa |
 | GET    | `/api/admin/players`                       | Lista jugadores; requiere autenticación administrativa |
 | POST   | `/api/admin/players/:id/replay`            | Autoriza otra oportunidad; requiere autenticación administrativa |
+| DELETE | `/api/admin/players/:id`                   | Elimina el jugador y en cascada sus partidas y oportunidades; requiere autenticación administrativa |
 
 Primero, `POST /api/attempts` recibe `playerName` y `token`. La reserva es idempotente para ese token;
 un nombre ya utilizado responde `409`. Ejemplo de `POST /api/games`:

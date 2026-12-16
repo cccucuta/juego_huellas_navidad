@@ -3,6 +3,7 @@ import { rateLimit } from "express-rate-limit";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import {
 	allowReplay,
+	deletePlayer,
 	getLeaderboard,
 	getStats,
 	listMessages,
@@ -226,6 +227,14 @@ export function createApiRouter({
 			return res.status(400).json({ error: "El jugador no es válido." });
 		}
 		await allowReplay(pool, id);
+		res.status(204).end();
+	});
+	router.delete("/admin/players/:id", async (req, res) => {
+		const id = Number(req.params.id);
+		if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) {
+			return res.status(400).json({ error: "El jugador no es válido." });
+		}
+		await deletePlayer(pool, id);
 		res.status(204).end();
 	});
 

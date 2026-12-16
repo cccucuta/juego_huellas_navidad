@@ -32,7 +32,7 @@
   - `POST /api/attempts`: reserva de nombre idempotente mediante token UUID v4.
   - `POST /api/games`: finaliza el intento con ese token; los reintentos de guardado son idempotentes.
   - `POST /api/admin/session` y `DELETE /api/admin/session`: inician y cierran la sesión administrativa.
-  - `GET /api/admin/players` y `POST /api/admin/players/:id/replay`: requieren sesión o credenciales de administrador.
+  - `GET /api/admin/players`, `POST /api/admin/players/:id/replay` y `DELETE /api/admin/players/:id`: requieren sesión o credenciales de administrador.
 - Las partidas guardan jugador, puntaje, combo, huellas, nivel, duración y modo de entrada. Los nombres de jugador no distinguen mayúsculas; el límite es de 24 caracteres.
 - Las reservas (`POST /api/attempts`) y los guardados (`POST /api/games`) comparten un límite de 400 solicitudes por IP por minuto para permitir el uso en auditorios de hasta 170 jugadores.
 - El nivel máximo guardado debe coincidir con `MAX_LEVEL` del motor del juego (actualmente 20); al cambiarlo, actualizar la validación del servidor y la restricción mediante una migración nueva.
@@ -45,6 +45,7 @@
 - Las migraciones SQL están en `server/db/migrations/` y se aplican en orden desde `server/src/migrate.js`, tanto al iniciar el servidor como con `npm run db:migrate`.
 - Los cambios de esquema se agregan en una nueva migración; las migraciones existentes representan cambios ya versionados.
 - `game_attempts` guarda el hash de la credencial del intento, su resultado y su revocación; `players.replay_allowed` habilita una única oportunidad adicional.
+- El panel permite eliminar un jugador; la clave foránea con `ON DELETE CASCADE` elimina también sus partidas y oportunidades.
 - La migración `004_resultado_intento.sql` agrega `game_attempts.result` cuando falta en instalaciones que aplicaron una versión anterior de `003`; no elimina partidas.
 - PostgreSQL local de desarrollo: `npm run db:up`; detenerlo con `npm run db:down`. La configuración de contenedores está en `docker-compose-dev.yml`.
 - Las pruebas de integración usan `huellas_navidad_test` por defecto y requieren PostgreSQL. Mantener separada esa base de cualquier base con datos reales.

@@ -154,6 +154,13 @@ export async function allowReplay(pool, playerId) {
   })
 }
 
+export async function deletePlayer(pool, playerId) {
+  return withTransaction(pool, async (client) => {
+    const { rowCount } = await client.query('DELETE FROM players WHERE id = $1', [playerId])
+    if (!rowCount) throw new HttpError(404, 'No se encontró el jugador.')
+  })
+}
+
 export async function listPlayers(db) {
   const { rows } = await db.query(
     `SELECT id, name, replay_allowed AS "replayAllowed" FROM players ORDER BY lower(name), id`,

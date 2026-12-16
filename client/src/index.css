@@ -53,6 +53,17 @@ input {
   align-items: center;
   margin: 12px 0;
 }
+.admin-player-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+button.danger {
+  color: #fff;
+  background: #b42332;
+  box-shadow: 0 4px 0 #7f1722;
+}
 
 .sr-only {
   position: absolute;
@@ -244,6 +255,13 @@ button.magic.ready {
 }
 
 @media (max-width: 600px) {
+  .admin-players li {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .admin-player-actions {
+    justify-content: flex-start;
+  }
   .camera-box {
     width: 128px;
     right: 8px;

@@ -234,6 +234,34 @@ describe('API con PostgreSQL', () => {
     assert.equal((await reserve('pendiente')).response.status, 201)
     assert.equal((await reserve('PENDIENTE')).response.status, 409)
   })
+
+  test('el administrador elimina al jugador y en cascada su historial y oportunidades', async (t) => {
+    if (skipReason) return t.skip(skipReason)
+    const saved = await save(game('Eliminarme', 120))
+    const playerId = saved.body.player.id
+    await auth(request(app).post(`/api/admin/players/${playerId}/replay`)).expect(204)
+    const pending = await reserve('Eliminarme')
+    assert.equal(pending.response.status, 201)
+
+    await request(app).delete(`/api/admin/players/${playerId}`).expect(401)
+    await auth(request(app).delete(`/api/admin/players/${playerId}`)).expect(204)
+
+    const { rows: [counts] } = await pool.query(
+      `SELECT (SELECT COUNT(*) FROM players WHERE id = $1)::int AS players,
+              (SELECT COUNT(*) FROM games WHERE player_id = $1)::int AS games,
+              (SELECT COUNT(*) FROM game_attempts WHERE player_id = $1)::int AS attempts`,
+      [playerId],
+    )
+    assert.deepEqual(counts, { players: 0, games: 0, attempts: 0 })
+    await request(app).post('/api/games').send({ ...game('Eliminarme', 0), token: pending.token }).expect(403)
+    assert.equal((await reserve('Eliminarme')).response.status, 201)
+  })
+
+  test('valida el identificador de jugador al eliminar', async (t) => {
+    if (skipReason) return t.skip(skipReason)
+    await auth(request(app).delete('/api/admin/players/invalid')).expect(400)
+    await auth(request(app).delete('/api/admin/players/2147483647')).expect(404)
+  })
 })
 
 describe('API sin base de datos', () => {
